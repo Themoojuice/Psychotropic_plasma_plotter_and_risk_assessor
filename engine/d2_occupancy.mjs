@@ -54,7 +54,7 @@ function iivClBounds(cv) {
 /**
  * Full multi-drug pharmacokinetic + D2 occupancy + IIV + RODOC simulation.
  */
-export function runFullSimulation(doses, library, cov = {}, durationWeeks = 12) {
+export function runFullSimulation(doses, library, cov = {}, durationWeeks = 12, options = {}) {
     if (!doses || doses.length === 0) {
         return {
             startMs: Date.now(),
@@ -82,8 +82,21 @@ export function runFullSimulation(doses, library, cov = {}, durationWeeks = 12) 
         .filter(d => d.form && d.doseMg > 0)
         .sort((a, b) => a.timestampMs - b.timestampMs);
 
-    const startMs = enriched[0].timestampMs;
+    const firstMs = enriched[0].timestampMs;
     const durationHours = Math.max(24, durationWeeks * 7 * 24);
+    const durationMs = durationHours * 3600000;
+    const nowMs = Number.isFinite(options.nowMs) ? options.nowMs : Date.now();
+
+    let startMs = firstMs;
+    if (Number.isFinite(options.windowStartMs)) {
+        startMs = options.windowStartMs;
+    } else {
+        const futureMarginMs = Math.min(durationMs * 0.25, 14 * 86400000);
+        if (firstMs < nowMs && (firstMs + durationMs) < (nowMs + futureMarginMs)) {
+            startMs = Math.max(firstMs, nowMs - durationMs * 0.6);
+        }
+    }
+
     const hours = buildAdaptiveGrid(enriched, startMs, durationHours, 320);
     const timestampsMs = hours.map(h => startMs + h * 3600000);
 
@@ -149,16 +162,33 @@ export function runFullSimulation(doses, library, cov = {}, durationWeeks = 12) 
     const rodocPerMonth = new Array(hours.length).fill(null);
     const LOOKBACK_H = 168.0; // 7 days
 
+    const evalMedianFuncBlockAtMs = (targetMs) => {
+        const cMed = {};
+        for (const d of enriched) {
+            const dtH = (targetMs - d.timestampMs) / 3600000;
+            if (dtH <= 0) continue;
+            const m = d.form.moiety;
+            cMed[m] = (cMed[m] || 0) + singleDoseConcentration(dtH, d.doseMg, d.form, cov, 1.0);
+        }
+        return computeCompetitiveD2(cMed, library.moieties).funcBlock;
+    };
+
     let j = 0;
     for (let i = 0; i < hours.length; i++) {
         const targetH = hours[i] - LOOKBACK_H;
-        if (targetH < 0) continue;
-        while (j + 1 < i && hours[j + 1] <= targetH) j++;
-        // Linear interpolation at targetH
-        const h0 = hours[j];
-        const h1 = hours[j + 1] ?? h0;
-        const frac = h1 > h0 ? (targetH - h0) / (h1 - h0) : 0;
-        const occPrev = funcBlock[j] + frac * ((funcBlock[j + 1] ?? funcBlock[j]) - funcBlock[j]);
+        let occPrev;
+        if (targetH < 0) {
+            const targetMs = startMs + targetH * 3600000;
+            if (targetMs < firstMs) continue;
+            occPrev = evalMedianFuncBlockAtMs(targetMs);
+        } else {
+            while (j + 1 < i && hours[j + 1] <= targetH) j++;
+            // Linear interpolation at targetH
+            const h0 = hours[j];
+            const h1 = hours[j + 1] ?? h0;
+            const frac = h1 > h0 ? (targetH - h0) / (h1 - h0) : 0;
+            occPrev = funcBlock[j] + frac * ((funcBlock[j + 1] ?? funcBlock[j]) - funcBlock[j]);
+        }
         const deltaWeek = funcBlock[i] - occPrev;
         rodocPerWeek[i] = deltaWeek;
         rodocPerMonth[i] = deltaWeek * (30.0 / 7.0);
