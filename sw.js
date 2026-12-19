@@ -1,4 +1,4 @@
-const CACHE_NAME = 'psych-pk-toolkit-v2';
+const CACHE_NAME = 'psych-pk-toolkit-v3';
 const ASSETS = [
     './',
     './index.html',
@@ -26,5 +26,18 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
-    e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
+    if (e.request.method !== 'GET') return;
+    if (new URL(e.request.url).origin !== self.location.origin) return;
+
+    e.respondWith(
+        fetch(e.request)
+            .then(res => {
+                if (res && res.ok) {
+                    const copy = res.clone();
+                    caches.open(CACHE_NAME).then(c => c.put(e.request, copy));
+                }
+                return res;
+            })
+            .catch(() => caches.match(e.request).then(hit => hit || (e.request.mode === 'navigate' ? caches.match('./index.html') : undefined)))
+    );
 });

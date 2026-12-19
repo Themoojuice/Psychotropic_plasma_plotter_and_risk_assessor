@@ -12,6 +12,7 @@ export function mountPlotter(container, library) {
         logScale: false,
         showIIV: true,
         showTdmBands: true,
+        rodocAutoScale: false,
         cov: {
             egfr: 100,
             childPughIdx: 0,
@@ -69,7 +70,8 @@ export function mountPlotter(container, library) {
                 <div class="chart-panel">
                     <div class="panel-hdr">
                         <h3>3. RODOC — Rate of Functional D₂ Change (pp / 30 days, trailing 7-day slope)</h3>
-                        <span class="panel-sub">Hyperbolic taper reference rails: −2.5 (very slow), −5.0 (gradual), −10.0 pp/month (fast; PMC12451532)</span>
+                        <label class="chk-inline"><input type="checkbox" id="opt-rodoc-auto"> Auto-scale</label>
+                        <span class="panel-sub" id="rodoc-sub" style="flex-basis:100%">Clamped ±25 pp/mo · Hyperbolic taper rails: −2.5 (very slow), −5.0 (gradual), −10.0 pp/mo (PMC12451532)</span>
                     </div>
                     <div class="canvas-wrap h-sm"><canvas id="cv-rodoc"></canvas></div>
                 </div>
@@ -368,8 +370,28 @@ export function mountPlotter(container, library) {
 
         // 3. RODOC Chart
         const validR = sim.rodocPerMonth.filter(v => v !== null && Number.isFinite(v));
-        const rMin = validR.length ? Math.min(-15, Math.min(...validR) * 1.15) : -15;
-        const rMax = validR.length ? Math.max(15, Math.max(...validR) * 1.15) : 15;
+        const rawMinR = validR.length ? Math.min(...validR) : 0;
+        const rawMaxR = validR.length ? Math.max(...validR) : 0;
+        let rMin = -25;
+        let rMax = 25;
+        if (state.rodocAutoScale) {
+            rMin = validR.length ? Math.min(-15, rawMinR * 1.15) : -15;
+            rMax = validR.length ? Math.max(15, rawMaxR * 1.15) : 15;
+        }
+        const isClipped = !state.rodocAutoScale && validR.length && (rawMaxR > 25 || rawMinR < -25);
+        const rodocSub = q('#rodoc-sub');
+        if (rodocSub) {
+            if (state.rodocAutoScale) {
+                rodocSub.textContent = 'Auto-scaled full range · Hyperbolic taper rails: −2.5 (very slow), −5.0 (gradual), −10.0 pp/mo (PMC12451532)';
+            } else if (isClipped) {
+                const clipParts = [];
+                if (rawMaxR > 25) clipParts.push(`+${rawMaxR.toFixed(0)}`);
+                if (rawMinR < -25) clipParts.push(`${rawMinR.toFixed(0)}`);
+                rodocSub.textContent = `Clamped ±25 pp/mo (out-of-range extrema ${clipParts.join(' / ')} pp/mo — enable Auto-scale for full range) · Rails: −2.5, −5.0, −10.0 pp/mo`;
+            } else {
+                rodocSub.textContent = 'Clamped ±25 pp/mo · Hyperbolic taper rails: −2.5 (very slow), −5.0 (gradual), −10.0 pp/mo (PMC12451532)';
+            }
+        }
         cvRodoc.setData({
             timestampsMs: sim.timestampsMs,
             series: [{ label: 'RODOC (pp/30d)', values: sim.rodocPerMonth, color: '#f59e0b', width: 2.3 }],
@@ -438,6 +460,7 @@ export function mountPlotter(container, library) {
     q('#opt-iiv').addEventListener('change', e => { state.showIIV = e.target.checked; renderAll(); });
     q('#opt-tdm').addEventListener('change', e => { state.showTdmBands = e.target.checked; renderAll(); });
     q('#opt-log').addEventListener('change', e => { state.logScale = e.target.checked; renderAll(); });
+    q('#opt-rodoc-auto').addEventListener('change', e => { state.rodocAutoScale = e.target.checked; renderAll(); });
 
     q('#cov-egfr').addEventListener('input', e => { state.cov.egfr = parseFloat(e.target.value) || 100; renderAll(); });
     q('#cov-cp').addEventListener('change', e => { state.cov.childPughIdx = parseInt(e.target.value, 10); renderAll(); });
