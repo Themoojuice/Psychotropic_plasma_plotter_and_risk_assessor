@@ -1,0 +1,9 @@
+{
+  "name": "Psychotropic PK, D2 & Ward Toolkit",
+  "short_name": "PsychPK Toolkit",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "description": "Offline-capable antipsychotic PK, competitive D2 occupancy, RODOC taper/switch visualiser, MSE handover scribe, and secondary psychosis literature lookup."
+}

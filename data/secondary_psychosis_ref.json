@@ -1,0 +1,97 @@
+{
+  "title": "Secondary Psychosis & Catatonia \u2014 Peer-Reviewed Epidemiological Reference",
+  "scope_note": "Educational literature lookup compiled from systematic reviews and meta-analyses. Contains no automated patient scoring or diagnostic classification.",
+  "sections": [
+    {
+      "id": "hallucinations",
+      "title": "Hallucination Modalities: Primary vs. Secondary Associations",
+      "summary": "85% of hallucinatory features seen in schizophrenia are shared with medical/neurological conditions, and 66% with substance conditions (PMC5216859). Context and co-occurrence matter more than isolated modality heuristics.",
+      "rows": [
+        {
+          "feature": "Visual hallucinations (overall)",
+          "primary_assoc": "Lower relative frequency",
+          "secondary_assoc": "Pooled OR = 3.0 (95% CI 1.7-5.1, p < 0.001; 14 studies, n=1,708); North American subgroup OR = 16.7 (95% CI 7.5-37.2)",
+          "clinical_note": "Strongest single sensory-modality epidemiological association with secondary/organic presentations.",
+          "citation": "Taylor & Francis (2023) DOI:10.1080/13546805.2023.2266872"
+        },
+        {
+          "feature": "Visual hallucinations (inanimate objects)",
+          "primary_assoc": "OR = 0.1 (95% CI 0.01-0.8, p = 0.03) primary vs. secondary",
+          "secondary_assoc": "Strongly over-represented in secondary psychosis (n=194)",
+          "clinical_note": "Complex animate scenes occur in both groups; inanimate object visions disproportionately track organicity.",
+          "citation": "Taylor & Francis (2023) / Cutting & Dunne"
+        },
+        {
+          "feature": "Auditory verbal hallucinations (isolated)",
+          "primary_assoc": "RR = 0.55 (95% CI 0.50-0.61) favouring primary psychosis; up to 79.3% in FEP",
+          "secondary_assoc": "Lower when strictly isolated without cognitive/autonomic signs",
+          "clinical_note": "Does not exclude medical mimics when paired with vitals instability, delirium, or acute onset.",
+          "citation": "PMID:41633151; QPE survey PMC9261095 (n=10,448)"
+        },
+        {
+          "feature": "Olfactory hallucinations",
+          "primary_assoc": "Common in severe primary psychosis (~20% adult; 30% NIMH COS); RR = 0.34 (95% CI 0.18-0.63) in general acute psych admissions",
+          "secondary_assoc": "Meta-analysis OR = 2.5 (95% CI 1.1-5.5, p = 0.03); Z-drug exposure OR = 2.77 (95% CI 1.88-4.09)",
+          "clinical_note": "Unreliable standalone marker. Higher suspicion if new-onset WITHOUT concurrent auditory verbal hallucinations or with focal temporal/vascular signs.",
+          "citation": "PMID:19521636; PMID:41633151; PMC6169776; PMC3619167"
+        },
+        {
+          "feature": "Tactile hallucinations",
+          "primary_assoc": "Up to 20% adult / 60% NIMH COS; RR = 0.26 (95% CI 0.19-0.35) in undifferentiated psych cohorts",
+          "secondary_assoc": "Z-drug association OR = 3.22 (95% CI 2.49-4.17); elevated in withdrawal, toxic states, post-stroke psychosis",
+          "clinical_note": "Interpret alongside toxicology, autonomic stability, and co-occurring multi-modal symptoms.",
+          "citation": "PMID:19521636; PMC4141307; PMC6169776"
+        }
+      ]
+    },
+    {
+      "id": "catatonia",
+      "title": "Adult Catatonia: Setting, Age & Motor-Cluster Stratification",
+      "summary": "In acute medical/ED settings, >50% of new-onset adult catatonia has a medical, toxic, or withdrawal etiology\u2014rising to 80-100% in critically ill older adults (age >65 OR = 3.23; PMC8900590). EEG abnormalities appear in 78% of medical catatonia vs. 30% of primary psychiatric catatonia (PMC9829703).",
+      "rows": [
+        {
+          "feature": "Excited / hyperkinetic catatonia (alternating with stupor in 53.6%)",
+          "primary_assoc": "Delirious mania / affective psychosis",
+          "secondary_assoc": "Highest epidemiological overlap with hyperactive delirium, anti-NMDAR encephalitis, benzodiazepine/clozapine withdrawal, malignant catatonia (low serum iron)",
+          "clinical_note": "Classic high-hazard phenotype for progression to malignant catatonia / NMS if high-potency D2 antagonists are administered before medical evaluation.",
+          "citation": "PMC9168075 (n=1,456); PMC8900590; MDPI 2023"
+        },
+        {
+          "feature": "Waxy flexibility, posturing, mannerisms, Gegenhalten",
+          "primary_assoc": "Significantly enriched in primary psychiatric disorders (bipolar/MDD > schizophrenia); correlates with rapid benzodiazepine/ECT response",
+          "secondary_assoc": "Frequently absent in purely medical cohorts",
+          "clinical_note": "Rigidity (OR 0.030) and grimacing (OR 0.106) reduce odds of catatonia being missed clinically.",
+          "citation": "PMC9168075; PMC4260674; MDPI 2025 (14/23/8382)"
+        },
+        {
+          "feature": "Echophenomena & stereotypies (parakinetic cluster)",
+          "primary_assoc": "Associated with chronic schizophrenia, neurodevelopmental conditions (ASD), and slower ECT response",
+          "secondary_assoc": "Also observed in frontal lobe / neurodegenerative syndromes",
+          "clinical_note": "Lower acute-crisis discriminatory power than autonomic instability or hyperkinetic alternation.",
+          "citation": "PMC9168075; PMC4473490"
+        }
+      ]
+    },
+    {
+      "id": "recurrence",
+      "title": "Prior Psychiatric History & Autoimmune / Structural Mimics",
+      "summary": "A documented psychiatric history has low negative predictive value if baseline structural/electrical workup was never completed.",
+      "rows": [
+        {
+          "feature": "Established 'primary schizophrenia' cohort (Lisbon study, n=200)",
+          "primary_assoc": "75% confirmed primary",
+          "secondary_assoc": "25% (50/200) reclassified as secondary schizophrenia \u2014 mean diagnostic delay 12 years (epilepsy 9.5%, dementia/FTD/Fahr 9.5%, tumour 3.5%, stroke 2.0%, encephalitis 0.5%)",
+          "clinical_note": "Prior label does not substitute for at least one lifetime structural neuroimaging / EEG assessment when clinically indicated.",
+          "citation": "Primary Care Companion CNS Disord (Lisbon cohort, n=200)"
+        },
+        {
+          "feature": "Isolated psychiatric episodes in anti-NMDAR encephalitis (n=571 cohort)",
+          "primary_assoc": "Phenotypically indistinguishable: 74% delusions, 70% mood/mania, 57% aggression",
+          "secondary_assoc": "4% (23/571) presented with pure psychiatric symptoms; 78% (18/23) occurred during RELAPSE. Ancillary yields: CSF pleocytosis 77%, abnormal EEG 75%, ovarian teratoma 43%, cognitive deficit 26%",
+          "clinical_note": "Temporary symptom dampening with D2 blockers can mask autoimmune cycling; 83% achieved full/substantial recovery with immunotherapy.",
+          "citation": "Kayser et al. JAMA Neurol / PMC3809325 (n=571)"
+        }
+      ]
+    }
+  ]
+}

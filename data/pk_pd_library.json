@@ -1,0 +1,486 @@
+{
+  "schema_version": "1.0.0",
+  "updated_date": "2026-12-20",
+  "jurisdiction": "Australia (TGA / PBS / RANZCP reference context; educational pharmacometric visualiser only)",
+  "references": {
+    "agnp_2026": "Hart XM, Hiemke C, et al. Consensus Guidelines for Therapeutic Drug Monitoring in Neuropsychopharmacology: Update 2026. Pharmacopsychiatry 2026; 59(4):166-295. DOI: 10.1055/a-2860-7861",
+    "zuclo_pet_2024": "Horowitz MA, Jauhar S, Natesan S, Murray RM, Taylor D. Using in silico methods to determine optimal tapering regimens for antipsychotics. PMC11401015 (2024) \u2014 Zuclopenthixol EC50 = 2.887 nmol/L (1.158 ng/mL, MW 400.965 g/mol) from Nyberg et al. 1995 [11C]-raclopride PET.",
+    "rodoc_2025": "Correlations between receptor occupancy change (RODOC) and mental state during antipsychotic reduction. PMC12451532 (2025) \u2014 Defines RODOC rate categories (>10 pp/mo fast, 5-10 pp/mo moderate, <=5 pp/mo gradual; hyperbolic rails 2.5 / 5 / 10 pp/mo).",
+    "samtani_2009": "Samtani MN, Vermeulen A, Stuyckens K. Population pharmacokinetics of intramuscular paliperidone palmitate (PP1M). Clin Pharmacokinet 2009; 48(9):585-600.",
+    "magnusson_2017": "Magnusson MO, et al. Population pharmacokinetics of 3-monthly paliperidone palmitate (PP3M). Clin Pharmacokinet 2017; 56(4):421-433.",
+    "tjollyn_2024": "T'jollyn H, et al. Population pharmacokinetics of 6-monthly paliperidone palmitate (PP6M). Clin Pharmacokinet 2024.",
+    "remington_2006": "Remington G, et al. Extended dosing of antipsychotics: PET D2 occupancy of risperidone active moiety (EC50 = 11.06 ng/mL). Am J Psychiatry 2006.",
+    "uchida_2011": "Uchida H, Takeuchi H, Graff-Guerrero A, et al. Predicting dopamine D2 receptor occupancy from plasma levels of antipsychotic drugs: systematic review and pooled analysis. J Clin Psychopharmacol 2011; 31(3):318-325.",
+    "grunder_takahata_2022": "Grunder G, et al. Molecular Imaging of Dopamine Partial Agonists in Humans. Front Psychiatry 2022; PMC9020768 (Aripiprazole striatal EC50 = 9.9 ng/mL; Haloperidol constrained EC50 = 0.70 ng/mL; Olanzapine constrained EC50 = 10.0 ng/mL).",
+    "olanzapine_nda": "Eli Lilly NDA 20-595 PopPK review (Olanzapine oral CL/F baseline 13.6 L/h female non-smoker, +4.0 L/h male, +4.5 L/h smoker; Vd/F = 660 L)."
+  },
+  "rodoc_rails_pp_per_month": [
+    {
+      "label": "Very slow hyperbolic (2.5 pp/mo)",
+      "value": -2.5,
+      "color": "#10b981"
+    },
+    {
+      "label": "Gradual hyperbolic (5 pp/mo)",
+      "value": -5.0,
+      "color": "#f59e0b"
+    },
+    {
+      "label": "Fast threshold (10 pp/mo)",
+      "value": -10.0,
+      "color": "#ef4444"
+    }
+  ],
+  "moieties": {
+    "zuclopenthixol": {
+      "label": "Zuclopenthixol",
+      "mw_g_mol": 400.965,
+      "ec50_ng_ml": 1.158,
+      "ec50_source": "PMC11401015 / PMC12451532 (Nyberg 1995 [11C]-raclopride PET: 2.887 nmol/L)",
+      "ec50_confidence": "MODERATE-HIGH",
+      "mechanism": "antagonist",
+      "intrinsic_activity": 0.0,
+      "tdm_ref_ng_ml": [
+        4.0,
+        50.0
+      ],
+      "tdm_alert_ng_ml": 100.0,
+      "tdm_note": "AGNP Level 3 (Useful); steady-state trough range 4-50 ng/mL, lab alert >=100 ng/mL",
+      "color": "#f97316"
+    },
+    "paliperidone_moiety": {
+      "label": "Paliperidone / 9-OH-Risperidone Active Moiety",
+      "mw_g_mol": 426.48,
+      "ec50_ng_ml": 11.1,
+      "ec50_source": "Remington et al. 2006 human PET (11.06 ng/mL)",
+      "ec50_confidence": "HIGH",
+      "mechanism": "antagonist",
+      "intrinsic_activity": 0.0,
+      "tdm_ref_ng_ml": [
+        20.0,
+        60.0
+      ],
+      "tdm_alert_ng_ml": 120.0,
+      "tdm_note": "AGNP Level 2 (Recommended); active moiety trough 20-60 ng/mL, alert >=120 ng/mL",
+      "color": "#0ea5e9"
+    },
+    "olanzapine": {
+      "label": "Olanzapine",
+      "mw_g_mol": 312.43,
+      "ec50_ng_ml": 10.0,
+      "ec50_alt_note": "Uchida 2011 / PMC9020768 constrained striatal EC50 = 10.0 ng/mL (unconstrained 7.0 ng/mL; matches Kapur PET 65-75% at 20-30 ng/mL)",
+      "ec50_source": "Uchida et al. 2011 / PMC9020768 constrained [11C]-raclopride PET",
+      "ec50_confidence": "HIGH",
+      "mechanism": "antagonist",
+      "intrinsic_activity": 0.0,
+      "tdm_ref_ng_ml": [
+        20.0,
+        80.0
+      ],
+      "tdm_alert_ng_ml": 100.0,
+      "tdm_note": "AGNP Level 1 (Strongly recommended); trough 20-80 ng/mL, alert >=100 ng/mL",
+      "color": "#10b981"
+    },
+    "haloperidol": {
+      "label": "Haloperidol",
+      "mw_g_mol": 375.86,
+      "ec50_ng_ml": 0.7,
+      "ec50_source": "Uchida et al. 2011 / PMC9020768 constrained [11C]-raclopride PET (0.70 ng/mL)",
+      "ec50_confidence": "HIGH",
+      "mechanism": "antagonist",
+      "intrinsic_activity": 0.0,
+      "tdm_ref_ng_ml": [
+        1.0,
+        10.0
+      ],
+      "tdm_alert_ng_ml": 15.0,
+      "tdm_note": "AGNP Level 1 (Strongly recommended); trough 1-10 ng/mL, alert >=15 ng/mL",
+      "color": "#e11d48"
+    },
+    "aripiprazole": {
+      "label": "Aripiprazole (Partial Agonist)",
+      "mw_g_mol": 448.39,
+      "ec50_ng_ml": 9.9,
+      "ec50_source": "Takahata et al. / Grunder et al. (PMC9020768) striatal [11C]-raclopride PET (9.9 ng/mL)",
+      "ec50_confidence": "HIGH",
+      "mechanism": "partial_agonist",
+      "intrinsic_activity": 0.27,
+      "tdm_ref_ng_ml": [
+        100.0,
+        350.0
+      ],
+      "tdm_alert_ng_ml": 1000.0,
+      "tdm_note": "AGNP Level 2 (Recommended); parent 100-350 ng/mL (or 150-500 ng/mL incl. dehydroaripiprazole). Partial agonist alpha ~0.27 modeled separately from pure antagonists.",
+      "color": "#8b5cf6"
+    },
+    "droperidol": {
+      "label": "Droperidol",
+      "mw_g_mol": 379.43,
+      "ec50_ng_ml": 0.8,
+      "ec50_source": "Butyrophenone PET equivalency (0.4-1.0 ng/mL; rapid acute bolus)",
+      "ec50_confidence": "MODERATE",
+      "mechanism": "antagonist",
+      "intrinsic_activity": 0.0,
+      "tdm_ref_ng_ml": [
+        1.0,
+        20.0
+      ],
+      "tdm_alert_ng_ml": 100.0,
+      "tdm_note": "Acute behavioural emergency IM/IV agent; no routine maintenance TDM range.",
+      "color": "#ec4899"
+    },
+    "quetiapine": {
+      "label": "Quetiapine",
+      "mw_g_mol": 383.51,
+      "ec50_ng_ml": 29.7,
+      "ec50_source": "Striatal [11C]-raclopride PET range 15.6-37.1 ng/mL (rapid dissociation / kiss-and-run)",
+      "ec50_confidence": "MODERATE-HIGH",
+      "mechanism": "antagonist",
+      "intrinsic_activity": 0.0,
+      "tdm_ref_ng_ml": [
+        100.0,
+        500.0
+      ],
+      "tdm_alert_ng_ml": 1000.0,
+      "tdm_note": "AGNP Level 2 (Recommended); trough 100-500 ng/mL, alert >=1000 ng/mL",
+      "color": "#eab308"
+    }
+  },
+  "formulations": {
+    "zuclo_oral": {
+      "name": "Zuclopenthixol Oral (Clopixol Tablet)",
+      "moiety": "zuclopenthixol",
+      "route": "PO",
+      "model_type": "bateman_1cpt",
+      "F": 0.47,
+      "Vd_L": 870.0,
+      "t_half_elim_h": 20.0,
+      "t_half_abs_h": 1.5,
+      "ester_factor": 1.0,
+      "f_e_renal": 0.1,
+      "hepatic_mult": [
+        1.0,
+        0.75,
+        0.5,
+        0.35
+      ],
+      "cyp2d6_sensitive": true,
+      "iiv_cv_cl": 0.4,
+      "default_dose_mg": 20,
+      "default_interval_days": 1,
+      "color": "#fb923c"
+    },
+    "zuclo_acetate": {
+      "name": "Zuclopenthixol Acetate (Acuphase IM)",
+      "moiety": "zuclopenthixol",
+      "route": "IM_short_depot",
+      "model_type": "bateman_1cpt",
+      "F": 1.0,
+      "Vd_L": 870.0,
+      "t_half_elim_h": 30.0,
+      "t_half_abs_h": 24.0,
+      "ester_factor": 1.105,
+      "f_e_renal": 0.1,
+      "hepatic_mult": [
+        1.0,
+        0.75,
+        0.5,
+        0.35
+      ],
+      "cyp2d6_sensitive": true,
+      "iiv_cv_cl": 0.38,
+      "default_dose_mg": 100,
+      "default_interval_days": 2,
+      "max_14d_licensed_mg": 400,
+      "color": "#f97316"
+    },
+    "zuclo_decanoate": {
+      "name": "Zuclopenthixol Decanoate (Depot IM)",
+      "moiety": "zuclopenthixol",
+      "route": "IM_LAI",
+      "model_type": "bateman_1cpt",
+      "F": 0.6,
+      "Vd_L": 1400.0,
+      "t_half_elim_h": 72.0,
+      "t_half_abs_h": 456.0,
+      "ester_factor": 1.0,
+      "f_e_renal": 0.1,
+      "hepatic_mult": [
+        1.0,
+        0.75,
+        0.5,
+        0.35
+      ],
+      "cyp2d6_sensitive": true,
+      "iiv_cv_cl": 0.45,
+      "default_dose_mg": 200,
+      "default_interval_days": 14,
+      "color": "#c2410c"
+    },
+    "risperidone_oral": {
+      "name": "Risperidone Oral (Active Moiety)",
+      "moiety": "paliperidone_moiety",
+      "route": "PO",
+      "model_type": "bateman_1cpt",
+      "F": 0.7,
+      "Vd_L": 105.0,
+      "CL_L_h": 3.64,
+      "ka_h_inv": 1.7,
+      "ester_factor": 1.0,
+      "f_e_renal": 0.59,
+      "hepatic_mult": [
+        1.0,
+        1.0,
+        0.9,
+        0.75
+      ],
+      "cyp2d6_sensitive": false,
+      "iiv_cv_cl": 0.38,
+      "default_dose_mg": 4,
+      "default_interval_days": 1,
+      "color": "#38bdf8"
+    },
+    "pp1m": {
+      "name": "Paliperidone Palmitate 1-Month (Invega Sustenna \u2014 palmitate mg)",
+      "moiety": "paliperidone_moiety",
+      "route": "IM_LAI",
+      "model_type": "dual_phase_flip_flop",
+      "F": 1.0,
+      "Vd_L": 1960.0,
+      "CL_L_h": 3.9,
+      "fast_fraction": 0.2,
+      "ka_fast_h_inv": 0.0288,
+      "ka_slow_h_inv": 0.00144,
+      "ester_factor": 1.56,
+      "f_e_renal": 0.59,
+      "hepatic_mult": [
+        1.0,
+        1.0,
+        1.0,
+        0.9
+      ],
+      "cyp2d6_sensitive": false,
+      "iiv_cv_cl": 0.35,
+      "default_dose_mg": 117,
+      "default_interval_days": 28,
+      "dose_note": "Enter palmitate vial mg (e.g. 234, 156, 117, 78 mg = 150, 100, 75, 50 mg eq.)",
+      "color": "#0284c7"
+    },
+    "pp3m": {
+      "name": "Paliperidone Palmitate 3-Month (Invega Trinza \u2014 palmitate mg)",
+      "moiety": "paliperidone_moiety",
+      "route": "IM_LAI",
+      "model_type": "dual_phase_flip_flop",
+      "F": 1.0,
+      "Vd_L": 1960.0,
+      "CL_L_h": 3.9,
+      "fast_fraction": 0.209,
+      "ka_fast_h_inv": 0.004125,
+      "ka_slow_h_inv": 0.000262,
+      "ester_factor": 1.56,
+      "f_e_renal": 0.59,
+      "hepatic_mult": [
+        1.0,
+        1.0,
+        1.0,
+        0.9
+      ],
+      "cyp2d6_sensitive": false,
+      "iiv_cv_cl": 0.38,
+      "default_dose_mg": 410,
+      "default_interval_days": 91,
+      "dose_note": "Enter palmitate vial mg (e.g. 273, 410, 546, 819 mg = 175, 263, 350, 525 mg eq.)",
+      "color": "#0369a1"
+    },
+    "pp6m": {
+      "name": "Paliperidone Palmitate 6-Month (Invega Hafyera \u2014 palmitate mg)",
+      "moiety": "paliperidone_moiety",
+      "route": "IM_LAI",
+      "model_type": "dual_phase_flip_flop",
+      "F": 1.0,
+      "Vd_L": 1960.0,
+      "CL_L_h": 3.9,
+      "fast_fraction": 0.25,
+      "ka_fast_h_inv": 0.001925,
+      "ka_slow_h_inv": 0.000192,
+      "ester_factor": 1.56,
+      "f_e_renal": 0.59,
+      "hepatic_mult": [
+        1.0,
+        1.0,
+        1.0,
+        0.9
+      ],
+      "cyp2d6_sensitive": false,
+      "iiv_cv_cl": 0.4,
+      "default_dose_mg": 1092,
+      "default_interval_days": 182,
+      "dose_note": "Enter palmitate vial mg (e.g. 1092 or 1560 mg = 700 or 1000 mg eq.)",
+      "color": "#6366f1"
+    },
+    "olanzapine_oral": {
+      "name": "Olanzapine Oral (Tablet / Wafer)",
+      "moiety": "olanzapine",
+      "route": "PO",
+      "model_type": "bateman_1cpt",
+      "F": 1.0,
+      "Vd_L": 660.0,
+      "CL_L_h": 13.6,
+      "cl_add_male_L_h": 4.0,
+      "cl_add_smoker_L_h": 4.5,
+      "ka_h_inv": 0.543,
+      "ester_factor": 1.0,
+      "f_e_renal": 0.01,
+      "hepatic_mult": [
+        1.0,
+        0.8,
+        0.55,
+        0.4
+      ],
+      "cyp2d6_sensitive": false,
+      "iiv_cv_cl": 0.36,
+      "default_dose_mg": 10,
+      "default_interval_days": 1,
+      "color": "#10b981"
+    },
+    "haloperidol_oral": {
+      "name": "Haloperidol Oral (Tablet)",
+      "moiety": "haloperidol",
+      "route": "PO",
+      "model_type": "bateman_1cpt",
+      "F": 0.65,
+      "Vd_L": 1260.0,
+      "t_half_elim_h": 18.0,
+      "t_half_abs_h": 1.0,
+      "ester_factor": 1.0,
+      "f_e_renal": 0.01,
+      "hepatic_mult": [
+        1.0,
+        0.8,
+        0.55,
+        0.35
+      ],
+      "cyp2d6_sensitive": true,
+      "iiv_cv_cl": 0.42,
+      "default_dose_mg": 4,
+      "default_interval_days": 1,
+      "color": "#f43f5e"
+    },
+    "haloperidol_decanoate": {
+      "name": "Haloperidol Decanoate (Depot IM \u2014 base mg)",
+      "moiety": "haloperidol",
+      "route": "IM_LAI",
+      "model_type": "bateman_1cpt",
+      "F": 1.0,
+      "Vd_L": 1260.0,
+      "t_half_elim_h": 18.0,
+      "t_half_abs_h": 504.0,
+      "ester_factor": 1.0,
+      "f_e_renal": 0.01,
+      "hepatic_mult": [
+        1.0,
+        0.8,
+        0.55,
+        0.35
+      ],
+      "cyp2d6_sensitive": true,
+      "iiv_cv_cl": 0.45,
+      "default_dose_mg": 100,
+      "default_interval_days": 28,
+      "dose_note": "Enter haloperidol base equivalents (standard AU/US ampoule labelling: 50 or 100 mg/mL as base).",
+      "color": "#be123c"
+    },
+    "aripiprazole_oral": {
+      "name": "Aripiprazole Oral (Tablet \u2014 Partial Agonist)",
+      "moiety": "aripiprazole",
+      "route": "PO",
+      "model_type": "bateman_1cpt",
+      "F": 0.87,
+      "Vd_L": 343.0,
+      "t_half_elim_h": 75.0,
+      "t_half_abs_h": 1.2,
+      "ester_factor": 1.0,
+      "f_e_renal": 0.01,
+      "hepatic_mult": [
+        1.0,
+        0.85,
+        0.65,
+        0.45
+      ],
+      "cyp2d6_sensitive": true,
+      "iiv_cv_cl": 0.38,
+      "default_dose_mg": 15,
+      "default_interval_days": 1,
+      "color": "#a855f7"
+    },
+    "aripiprazole_lai": {
+      "name": "Aripiprazole Monohydrate LAI (Abilify Maintena IM)",
+      "moiety": "aripiprazole",
+      "route": "IM_LAI",
+      "model_type": "bateman_1cpt",
+      "F": 1.0,
+      "Vd_L": 343.0,
+      "t_half_elim_h": 75.0,
+      "t_half_abs_h": 720.0,
+      "ester_factor": 1.0,
+      "f_e_renal": 0.01,
+      "hepatic_mult": [
+        1.0,
+        0.85,
+        0.65,
+        0.45
+      ],
+      "cyp2d6_sensitive": true,
+      "iiv_cv_cl": 0.42,
+      "default_dose_mg": 400,
+      "default_interval_days": 28,
+      "color": "#7e22ce"
+    },
+    "droperidol_im": {
+      "name": "Droperidol IM (Acute Bolus)",
+      "moiety": "droperidol",
+      "route": "IM_acute",
+      "model_type": "bateman_1cpt",
+      "F": 1.0,
+      "Vd_L": 73.6,
+      "t_half_elim_h": 3.0,
+      "t_half_abs_h": 0.08,
+      "ester_factor": 1.0,
+      "f_e_renal": 0.01,
+      "hepatic_mult": [
+        1.0,
+        0.9,
+        0.7,
+        0.5
+      ],
+      "cyp2d6_sensitive": false,
+      "iiv_cv_cl": 0.35,
+      "default_dose_mg": 10,
+      "default_interval_days": 1,
+      "color": "#ec4899"
+    },
+    "quetiapine_ir": {
+      "name": "Quetiapine IR (Oral)",
+      "moiety": "quetiapine",
+      "route": "PO",
+      "model_type": "bateman_1cpt",
+      "F": 1.0,
+      "Vd_L": 700.0,
+      "t_half_elim_h": 6.5,
+      "t_half_abs_h": 0.5,
+      "ester_factor": 1.0,
+      "f_e_renal": 0.01,
+      "hepatic_mult": [
+        1.0,
+        0.75,
+        0.7,
+        0.5
+      ],
+      "cyp2d6_sensitive": false,
+      "iiv_cv_cl": 0.45,
+      "default_dose_mg": 100,
+      "default_interval_days": 1,
+      "color": "#eab308"
+    }
+  }
+}

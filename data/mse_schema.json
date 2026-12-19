@@ -1,0 +1,465 @@
+{
+  "definitions": {
+    "Guarded": {
+      "def": "Reluctant to disclose information, cautious, or suspicious in nature.",
+      "ex": "e.g., Patient gives vague, minimal answers and frequently says 'I don't know' to personal questions."
+    },
+    "Hostile": {
+      "def": "Openly angry, unfriendly, and antagonistic.",
+      "ex": "e.g., Patient glares at the examiner, speaks in an aggressive tone, and makes threatening remarks."
+    },
+    "Suspicious": {
+      "def": "Expresses distrust or doubts the motives of others without sufficient basis.",
+      "ex": "e.g., Patient repeatedly asks why you are writing things down and questions your credentials."
+    },
+    "Apathetic": {
+      "def": "Shows a lack of interest, enthusiasm, or concern; emotionally indifferent.",
+      "ex": "e.g., Patient describes a recent significant life event with a flat tone and no emotional expression."
+    },
+    "Evasive": {
+      "def": "Tending to avoid commitment or self-revelation; answers questions indirectly.",
+      "ex": "e.g., When asked about substance use, the patient changes the subject to talk about their friend's problems instead."
+    },
+    "Psychomotor Agitation/Hyperkinesia": {
+      "def": "Excessive motor activity, often non-purposeful, associated with a feeling of inner tension.",
+      "ex": "e.g., Inability to sit still, pacing around the room, hand-wringing, fidgeting with clothes."
+    },
+    "Psychomotor Retardation/Bradykinesia": {
+      "def": "A generalized slowing of physical and emotional reactions.",
+      "ex": "e.g., Movements are slow and deliberate, speech is slowed, long pauses before answering questions."
+    },
+    "Akathisia": {
+      "def": "A subjective feeling of inner restlessness and a compelling urge to move. A common extrapyramidal side effect (EPSE) of antipsychotic medication.",
+      "ex": "e.g., A patient on an antipsychotic paces the hallway constantly and reports they 'feel like they are jumping out of their skin.'"
+    },
+    "Tics": {
+      "def": "Sudden, rapid, recurrent, nonrhythmic motor movements or vocalizations.",
+      "ex": "e.g., Repetitive eye blinking, shoulder shrugging, or throat clearing."
+    },
+    "Tremors": {
+      "def": "Involuntary, rhythmic, oscillatory movements of a body part. Can be a sign of Parkinsonism, an EPSE.",
+      "ex": "e.g., A fine tremor in the hands when outstretched, or a coarse, pill-rolling resting tremor of the hands in the lap."
+    },
+    "Stereotypies": {
+      "def": "Repetitive, fixed patterns of action or speech that are not goal-directed. Can be a sign of tardive dyskinesia, an EPSE.",
+      "ex": "e.g., Repetitive body rocking, lip smacking, or grunting noises."
+    },
+    "Mannerisms": {
+      "def": "Odd, peculiar, goal-directed movements that appear stylized or out of context.",
+      "ex": "e.g., A patient who salutes every time they enter a room, or always adjusts their glasses in a peculiar, stylized way."
+    },
+    "Posturing": {
+      "def": "Spontaneous and active maintenance of a posture against gravity, often for long periods.",
+      "ex": "e.g., Patient holds their arm outstretched in a bizarre or uncomfortable-looking position for several minutes."
+    },
+    "Stupor": {
+      "def": "Marked decrease in reactivity to the environment and reduction of spontaneous movements.",
+      "ex": "e.g., Patient lies motionless in bed and only responds to vigorous stimuli."
+    },
+    "Catalepsy": {
+      "def": "Passive induction of a posture held against gravity.",
+      "ex": "e.g., The examiner lifts the patient's arm, and it remains in that position after the examiner lets go."
+    },
+    "Waxy Flexibility": {
+      "def": "Slight, even resistance to positioning by the examiner, as if moving a wax figure.",
+      "ex": "e.g., When moving the patient's arm, there is a slight, constant resistance felt throughout the movement."
+    },
+    "Mutism": {
+      "def": "A consistent failure to speak in specific social situations despite speaking in other situations; can also be a total absence of speech.",
+      "ex": "e.g., A patient who is known to speak with family does not utter a single word to staff."
+    },
+    "Negativism": {
+      "def": "Opposition or no response to instructions or external stimuli.",
+      "ex": "e.g., Patient does the opposite of what is asked or refuses to eat, drink, or move."
+    },
+    "Grimacing": {
+      "def": "An odd and inappropriate facial expression, not related to current affect, held for a period of time.",
+      "ex": "e.g., Patient maintains a bizarre, strained smile for no apparent reason during the interview."
+    },
+    "Echolalia": {
+      "def": "Meaningless, pathological repetition of another person's spoken words.",
+      "ex": "e.g., Examiner asks, 'What is your name?' Patient replies, 'What is your name?'"
+    },
+    "Echopraxia": {
+      "def": "Mimicking another's movements.",
+      "ex": "e.g., The examiner scratches their chin, and the patient immediately mimics the exact same movement."
+    },
+    "Dystonia": {
+      "def": "Sustained or intermittent muscle contractions causing abnormal, often repetitive, movements or postures. An acute dystonic reaction is an EPSE.",
+      "ex": "e.g., Uncontrolled twisting of the neck (torticollis) or protrusion of the tongue (lingual dystonia)."
+    },
+    "Choreoathetosis": {
+      "def": "A combination of chorea (irregular, rapid, jerky movements) and athetosis (slow, writhing movements). Potential sign of tardive dyskinesia.",
+      "ex": "e.g., Continuous flow of random dance-like movements in arms and slow twisting in fingers/wrists."
+    },
+    "Automatism": {
+      "def": "Unconscious, automatic, and repetitive motor behaviors.",
+      "ex": "e.g., Lip-smacking, chewing, or picking at clothing during a seizure or altered consciousness."
+    },
+    "Slowed/Bradyphrenia": {
+      "def": "A slowing of the rate of speech, often associated with slowed thinking.",
+      "ex": "e.g., Patient takes a long time to answer questions with laboured, slow speech."
+    },
+    "Rapid": {
+      "def": "A rate of speech faster than normal but still generally understandable and interruptible.",
+      "ex": "e.g., Speaks quickly from topic to topic, but can be redirected."
+    },
+    "Pressured": {
+      "def": "A rapid, frenzied, and often uninterruptible rate of speech, as if driven by internal urgency.",
+      "ex": "e.g., Difficult for the examiner to interject or ask a question."
+    },
+    "Impoverished/Poverty of Speech (alogia)": {
+      "def": "Restricted amount of spontaneous speech; replies are brief and unelaborated.",
+      "ex": "e.g., Single-word replies without spontaneous elaboration."
+    },
+    "Slurred/Dysarthria": {
+      "def": "Mechanical dysfunction in speech articulation leading to unclear speech.",
+      "ex": "e.g., Mumbled articulation seen in intoxication or neurological conditions."
+    },
+    "Stuttering": {
+      "def": "Disturbance in fluency and time patterning of speech with repetitions or prolongations.",
+      "ex": "e.g., 'I-I-I want to go h-h-home.'"
+    },
+    "Neologism": {
+      "def": "Creation of a new word with specific idiosyncratic meaning only to the speaker.",
+      "ex": "e.g., Describing feeling 'blorpy'."
+    },
+    "Clang Associations": {
+      "def": "Groupings of words driven by rhyming or sound rather than logical meaning.",
+      "ex": "e.g., 'On the track... click clack, big mac, got to get back.'"
+    },
+    "Congruent": {
+      "def": "Emotional expression (affect) is consistent with described subjective mood.",
+      "ex": "e.g., Tearful with downturned expression while reporting feeling sad."
+    },
+    "Incongruent": {
+      "def": "Emotional expression (affect) is inconsistent with described subjective mood.",
+      "ex": "e.g., Laughing while describing a recent bereavement."
+    },
+    "Euthymic": {
+      "def": "Normal, tranquil mood and affect.",
+      "ex": "e.g., Calm, appropriate emotional tone."
+    },
+    "Dysphoric": {
+      "def": "Profound state of unease, dissatisfaction, or unhappiness.",
+      "ex": "e.g., Irritable, sad, pervasive unease."
+    },
+    "Euphoric/Elated/Expansive": {
+      "def": "Exaggerated feeling of well-being, happiness, or grandiosity.",
+      "ex": "e.g., Infectious energy, 'on top of the world'."
+    },
+    "Restricted/Constricted": {
+      "def": "Mild reduction in range and intensity of emotional expression.",
+      "ex": "e.g., Less expressive than expected on emotional topics."
+    },
+    "Blunted": {
+      "def": "Significant reduction in intensity of emotional expression.",
+      "ex": "e.g., Minimal facial change when describing distressing events."
+    },
+    "Flat": {
+      "def": "Total or near-total absence of affective expression.",
+      "ex": "e.g., Immobile face, monotonous voice."
+    },
+    "Labile": {
+      "def": "Abrupt, rapid, exaggerated changes in emotional state.",
+      "ex": "e.g., Switching rapidly from laughing to sobbing or sudden anger."
+    },
+    "Thought Blocking": {
+      "def": "Abrupt, involuntary interruption in the flow of thought causing sudden cessation of speech.",
+      "ex": "e.g., Stops mid-sentence looking perplexed."
+    },
+    "Flight of Ideas": {
+      "def": "Nearly continuous accelerated speech with abrupt topic shifts via understandable associations or wordplay.",
+      "ex": "e.g., Rapid jumping linked by puns or rhymes."
+    },
+    "Circumstantial": {
+      "def": "Excessive trivial detail before eventually returning to the original point.",
+      "ex": "e.g., Long detour before answering what was eaten for breakfast."
+    },
+    "Tangential": {
+      "def": "Wandering from the topic and never returning to answer the question.",
+      "ex": "e.g., Drifts from medication to pharmacy to traffic without answering."
+    },
+    "Loosening of Associations/Derailment": {
+      "def": "Breakdown in logical connection between ideas.",
+      "ex": "e.g., Ideas slip across unrelated concepts."
+    },
+    "Word Salad": {
+      "def": "Incomprehensible mixture of seemingly random words and phrases.",
+      "ex": "e.g., 'Blue corner runs fast house because tomorrow fence.'"
+    },
+    "Perseveration": {
+      "def": "Persistent, inappropriate repetition of a response, word, or phrase.",
+      "ex": "e.g., Answering 'John' to name, age, and location."
+    },
+    "Delusions": {
+      "def": "Fixed, false beliefs not amenable to conflicting evidence and not culturally shared.",
+      "ex": "e.g., Persecutory, grandiose, referential, or somatic fixed beliefs."
+    },
+    "Depersonalization": {
+      "def": "Detachment or estrangement from one's own self, as if an outside observer.",
+      "ex": "e.g., 'Watching myself in a movie.'"
+    },
+    "Derealization": {
+      "def": "Feeling that the external world is strange, dreamlike, or unreal.",
+      "ex": "e.g., 'Nothing in this room feels real.'"
+    },
+    "Delirium": {
+      "def": "Acute, fluctuating disturbance in attention, awareness, and cognition.",
+      "ex": "e.g., Fluctuating disorientation and sundowning."
+    }
+  },
+  "sections": {
+    "Appearance": {
+      "Self Care": [
+        "Average",
+        "Above Average",
+        "Below Average",
+        "Very Poor / Dishevelled"
+      ],
+      "Apparent Age": [
+        "Appropriate for stated age",
+        "Older than stated age",
+        "Younger than stated age"
+      ],
+      "Free Text Description": "textarea"
+    },
+    "Behavior and Motor Activity": {
+      "Attitude and Rapport": [
+        "Cooperative",
+        "Uncooperative",
+        "Guarded",
+        "Hostile",
+        "Suspicious",
+        "Apathetic",
+        "Evasive",
+        "Defensive",
+        "Open",
+        "Candid",
+        "Engaging",
+        "Withdrawn",
+        "Seductive",
+        "Flattering",
+        "Childish",
+        "Overfamiliar"
+      ],
+      "Eye Contact": [
+        "Good/Appropriate",
+        "Fleeting/Sporadic",
+        "Intense/Staring",
+        "Avoidant/Downcast"
+      ],
+      "General Psychomotor Level": [
+        "Normal",
+        "Psychomotor Agitation/Hyperkinesia",
+        "Psychomotor Retardation/Bradykinesia"
+      ],
+      "Extrapyramidal Side Effects (EPSEs) & Other Movement Disorders": [
+        "Akathisia",
+        "Dystonia",
+        "Tremors",
+        "Choreoathetosis",
+        "Stereotypies",
+        "Tics",
+        "Mannerisms",
+        "Posturing",
+        "Automatism"
+      ],
+      "Catatonia": [
+        "Stupor",
+        "Catalepsy",
+        "Waxy Flexibility",
+        "Mutism",
+        "Negativism",
+        "Posturing",
+        "Mannerisms",
+        "Stereotypies",
+        "Agitation",
+        "Grimacing",
+        "Echolalia",
+        "Echopraxia"
+      ]
+    },
+    "Speech and Language": {
+      "Rate": [
+        "Normal",
+        "Slowed/Bradyphrenia",
+        "Rapid",
+        "Pressured"
+      ],
+      "Quantity and Fluency": [
+        "Spontaneous",
+        "Talkative",
+        "Impoverished/Poverty of Speech (alogia)",
+        "Mutism",
+        "Hesitant",
+        "Non-spontaneous"
+      ],
+      "Volume and Tone": [
+        "Normal",
+        "Loud",
+        "Soft/Whispered",
+        "Monotonous",
+        "Weak",
+        "Strong",
+        "Expressive"
+      ],
+      "Articulation and Quality": [
+        "Clear",
+        "Slurred/Dysarthria",
+        "Stuttering",
+        "Mumbled"
+      ],
+      "Disorders of Language Form": [
+        "Echolalia",
+        "Neologism",
+        "Clang Associations"
+      ]
+    },
+    "Mood (Subjective Report)": {
+      "Patient's Words": "textarea"
+    },
+    "Affect (Objective Observation)": {
+      "Congruence": [
+        "Congruent",
+        "Incongruent"
+      ],
+      "Type/Quality": [
+        "Euthymic",
+        "Dysphoric",
+        "Euphoric/Elated/Expansive",
+        "Anxious",
+        "Apprehensive",
+        "Irritable",
+        "Angry",
+        "Sad",
+        "Apathetic"
+      ],
+      "Range/Intensity": [
+        "Full/Broad",
+        "Restricted/Constricted",
+        "Blunted",
+        "Flat",
+        "Intense/Hyperthymic"
+      ],
+      "Motility/Reactivity": [
+        "Stable/Supple",
+        "Labile",
+        "Sluggish"
+      ],
+      "Elaboration / Observations": "section-textarea"
+    },
+    "Thought Process (Form of Thought)": {
+      "Flow/Stream": [
+        "Poverty of Thought",
+        "Thought Blocking",
+        "Racing Thoughts",
+        "Flight of Ideas"
+      ],
+      "Continuity/Form": [
+        "Logical/Goal-Directed",
+        "Circumstantial",
+        "Tangential",
+        "Loosening of Associations/Derailment",
+        "Word Salad",
+        "Perseveration"
+      ],
+      "Elaboration / Observations": "section-textarea"
+    },
+    "Thought Content (Substance of Thought)": {
+      "Preoccupations, Ruminations, Overvalued Ideas": [
+        "Obsessions",
+        "Ruminations",
+        "Phobias",
+        "Overvalued Ideas"
+      ],
+      "Delusions": [
+        "Persecutory/Paranoid",
+        "Grandiose",
+        "Referential",
+        "Somatic",
+        "Erotomanic",
+        "Nihilistic",
+        "Delusions of Control",
+        "Thought Insertion/Withdrawal/Broadcasting"
+      ],
+      "Suicidal Ideation": [
+        "Present",
+        "Absent"
+      ],
+      "Suicidal Ideation Details": "risk-assessment-si",
+      "Homicidal Ideation": [
+        "Present",
+        "Absent"
+      ],
+      "Homicidal Ideation Details": "risk-assessment-hi",
+      "Elaboration / Observations": "section-textarea"
+    },
+    "Perception": {
+      "Hallucinations": [
+        "Auditory",
+        "Visual",
+        "Tactile",
+        "Olfactory",
+        "Gustatory"
+      ],
+      "Other Perceptual Disturbances": [
+        "Illusions",
+        "Depersonalization",
+        "Derealization"
+      ]
+    },
+    "Cognition": {
+      "Level of Consciousness": [
+        "Alert",
+        "Drowsy",
+        "Clouded",
+        "Delirium",
+        "Obtundation",
+        "Stupor",
+        "Coma"
+      ],
+      "Orientation": [
+        "Oriented x 4 (Person, Place, Time, Situation)",
+        "Disoriented to Person",
+        "Disoriented to Place",
+        "Disoriented to Time",
+        "Disoriented to Situation"
+      ],
+      "Attention and Concentration": [
+        "Intact",
+        "Impaired (e.g., on Serial 7s)",
+        "Distractible"
+      ],
+      "Memory (Immediate, Recent, Remote)": [
+        "Intact",
+        "Immediate Impairment",
+        "Recent Impairment",
+        "Remote Impairment"
+      ],
+      "Executive Functioning": [
+        "Intact",
+        "Impaired (e.g., on Clock Drawing)"
+      ],
+      "Elaboration / Observations": "section-textarea"
+    },
+    "Insight": {
+      "Level": [
+        "Good/Intact",
+        "Fair/Partial",
+        "Poor/Limited",
+        "Absent"
+      ],
+      "Elaboration / Observations": "section-textarea"
+    },
+    "Judgment": {
+      "Level": [
+        "Good/Intact",
+        "Fair",
+        "Impaired",
+        "Poor"
+      ],
+      "Elaboration / Observations": "section-textarea"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+name: Gemini CLI Collaborator (Hardened)
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  gemini-invoke:
+    # Security gate: only repository owner or explicit collaborators can invoke @gemini-cli
+    if: >-
+      contains(github.event.comment.body, '@gemini-cli') &&
+      (github.event.comment.author_association == 'OWNER' ||
+       github.event.comment.author_association == 'COLLABORATOR')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run Gemini CLI
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          prompt: |
+            Read AGENTS.md first and obey every regulatory and pharmacometric rule.
+            Respond to the request from @${{ github.event.comment.user.login }} on #${{ github.event.issue.number }}:
+            ${{ github.event.comment.body }}
+            Before finishing any code change, run `python3 tests/verify_anchors.py`.
