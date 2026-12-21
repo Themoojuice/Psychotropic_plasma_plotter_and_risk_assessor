@@ -1,0 +1,106 @@
+# Roadmap
+
+Work packages, in suggested order. One work package = one branch = one pull request.
+To take one: put your name (person or agent) in **Owner**, set **Status** to *in progress* in the same
+pull request that starts the work, and set it to *done* in the one that finishes it.
+
+Findings referred to (M1, U1, …) are in [`MODEL_AUDIT.md`](MODEL_AUDIT.md).
+
+| WP | Title | Why it matters | Size | Status | Owner |
+|---|---|---|---|---|---|
+| 01 | Potency values and evidence grades | Quetiapine is about ten times too potent; grades overstate the evidence | Small | open | — |
+| 02 | Zuclopenthixol re-fit | Depot levels 1.6–3.5× too high; Acuphase accumulates too much | Large | open | — |
+| 03 | Paliperidone calibration and the reference patient | Monthly average +43%; untouched interface +11% | Medium | open | — |
+| 04 | Australian dose units | A charted paliperidone dose typed as labelled is under-modelled by 36% | Small | open | — |
+| 05 | Reference ranges and citations | Ranges labelled 2026 look like 2017; two author lists wrong | Small | open | — |
+| 06 | One test suite | The Python script copies the engine instead of running it | Small | open | — |
+| 07 | Bedside usability | Start at steady state, "now" marker, time window, restore chosen legacy features | Medium | open | — |
+| 08 | Governance | Regulatory position and hospital sign-off before use on real patients | — | open | project owner |
+| 09 | More agents | Long-acting risperidone, oral paliperidone, intramuscular haloperidol, chlorpromazine | Medium each | open | — |
+| 10 | Saved scenarios | A refresh loses the regimen | Small | open | — |
+| 11 | Data model: molecule and formulation levels | Stops one molecule having several clearances, by construction | Medium | open | — |
+
+Suggested order: 01 and 04 first (small, and each removes a way the tool can actively mislead), then
+08 in parallel (it constrains what 07 may restore), then 02 and 03 (they need the primary papers),
+then the rest.
+
+---
+
+## WP-01 Potency values and evidence grades
+
+**Findings:** M8, M9, C1, C3.
+**Do:**
+- Trace the quetiapine value (29.7 ng/mL) to a primary source or replace it with one derived from measured paired plasma and occupancy data. Add a quetiapine plasma-level anchor.
+- Decide one basis for the risperidone/paliperidone value (the library's 11.1 against 8 from the review used for the other drugs) and write down why.
+- Replace free-text confidence labels with three defined grades and show the grade beside each curve.
+**Needs:** full texts (project owner has library access).
+**Done when:** both quetiapine anchors are `expected_pass`; every molecule has a grade with a criterion; `MODEL_CHANGELOG.md` records each changed value.
+
+## WP-02 Zuclopenthixol re-fit
+
+**Findings:** M1, M2, M3.
+**Do:**
+- Read the primary pharmacokinetic studies for the tablet, the acetate and the decanoate (and the manufacturer's product information).
+- Give the molecule one clearance and one volume. Formulations differ only in absorption, bioavailability and salt factor (decanoate 200 mg = 144.4 mg base).
+- Choose absorption models that can meet the sourced anchors: the Acuphase fall after its peak, and the swing between depot injections.
+- Add the oral–depot conversion (8× the daily oral dose every two weeks) as an anchor.
+**Depends on:** WP-11 makes this cleaner but is not required.
+**Done when:** every zuclopenthixol anchor is `expected_pass` or has a written reason the *source* is wrong; the "one molecule, one clearance" characterisation test is replaced by an equality test.
+
+## WP-03 Paliperidone calibration and the reference patient
+
+**Findings:** M4, M5, M7.
+**Do:**
+- Check the constants against the three cited population models (1-, 3- and 6-monthly) and verify or correct each dashboard figure at source.
+- Decide what the default patient is: either make the interface start at the reference (eGFR 120), or re-reference the renal formula to a typical trial population and say so in the inspector.
+**Done when:** the monthly-average anchor passes; the default-patient decision is written in `MODEL_CHANGELOG.md`; the M7 characterisation test is replaced by one that asserts the decision.
+
+## WP-04 Australian dose units
+
+**Finding:** U1.
+**Do:** enter paliperidone palmitate in Australian labelled milligrams (25–150, 175–525, 700–1000) by default; show the palmitate equivalent as a hint; make the presets read in the same units; add a test that 150 mg labelled equals 234 mg palmitate in the engine.
+**Note:** the salt factor stays in the data file; only what the person types changes. No model number moves, so no changelog entry — but say so in the pull request.
+**Done when:** a person can type the dose exactly as it appears on a Queensland medication chart.
+
+## WP-05 Reference ranges and citations
+
+**Findings:** U5, C1, C2, C3.
+**Do:** check every range and alert level against the 2026 consensus guideline tables; correct the author lists for PMC11401015 and PMC9020768; reword the rate-of-change rails as modelling conventions (pre-set constraints from a 2024 modelling paper; a ten-person pilot followed in 2025), not thresholds.
+**Done when:** each range carries the edition and table it was read from.
+
+## WP-06 One test suite
+
+**Findings:** T1, T2.
+**Do:** move anything unique in `tests/verify_anchors.py` into the JavaScript suite (most already is), remove the script, update `AGENTS.md` section 4 and both workflows. Add a headless-browser smoke test that the page loads and draws.
+**Done when:** `node --test` is the only gate.
+
+## WP-07 Bedside usability
+
+**Findings:** U2, U3, U4, U6 and the Decision column of [`LEGACY_MAP.md`](LEGACY_MAP.md).
+**Do (each can be its own pull request):**
+- "Already established on this regimen" switch that starts the simulation at steady state.
+- A "now" marker and a read-out of today's level and occupancy.
+- Free choice of time window from 72 hours to at least 80 weeks.
+- Peak and trough plasma read-outs (move the calculators from `tests/helpers/pk_metrics.mjs` into `engine/`).
+- Per-dose curves as a toggle.
+- Whichever dropped presets and cautions the project owner marks for return.
+- Per-drug context for the occupancy band (U2).
+**Constraint:** `AGENTS.md` section 1 and the outcome of WP-08.
+
+## WP-08 Governance
+
+**Finding:** R1.
+**Do (project owner):** decide who the tool is for (teaching, or use alongside real patients); take the regulator's decision-support guidance and the November 2026 amendment to the health service's digital and clinical governance people; record the outcome in `AGENTS.md` section 1; choose a licence for the repository.
+**Done when:** `AGENTS.md` states the position with a date and who gave it.
+
+## WP-09 More agents
+
+Each new agent needs, in order: a sourced anchor, any new equation with unit tests (long-acting risperidone needs a release lag; oral extended-release paliperidone needs near-constant release over 24 hours), the data entry, a changelog entry. Chlorpromazine needs a decision about active metabolites first.
+
+## WP-10 Saved scenarios
+
+Save and reload regimens in the browser, export and import as a file. No patient identifiers (`AGENTS.md` section 1): label by free text only, and warn against names.
+
+## WP-11 Data model: molecule and formulation levels
+
+Split `data/pk_pd_library.json` into a molecule level (clearance, volume, potency, mechanism, covariate sensitivity, reference range) and a formulation level (absorption, bioavailability, salt factor, route, defaults). Move the constants now written inside `engine/` (food 1.25, age 0.77, fallback variability and intrinsic activity) into the data file. Must be a pure refactor: the regression lock may not move.

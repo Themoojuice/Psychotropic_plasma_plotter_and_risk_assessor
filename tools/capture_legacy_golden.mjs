@@ -1,0 +1,429 @@
+// Capture the numeric output of the three archived first-generation tools in legacy/
+// so that nobody ever has to open them by hand to know what they computed.
+//
+// How it works: each legacy HTML file is loaded, unmodified, into a headless DOM (jsdom).
+// The charting library it expects from a CDN is replaced by a stub that simply records the
+// data handed to it, and the clock is frozen so the output is reproducible. The script then
+// clicks the same buttons a person would and writes what the tool plotted to
+// tests/golden/legacy/*.json.
+//
+// The legacy files are frozen (see legacy/SHA256SUMS), so this only needs re-running if
+// the scenario list below changes. Requires the dev dependency:  npm install
+//
+// Usage:  node tools/capture_legacy_golden.mjs
+
+process.env.TZ = 'Australia/Brisbane'; // No daylight saving; keeps "08:00 today" unambiguous.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { JSDOM, VirtualConsole } = require('jsdom');
+const JSDOM_VERSION = require('jsdom/package.json').version;
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const LEGACY_DIR = path.join(ROOT, 'legacy');
+const OUT_DIR = path.join(ROOT, 'tests', 'golden', 'legacy');
+
+const FIXED_NOW_ISO = '2026-01-15T08:00:00+10:00';
+const FIXED_NOW_MS = Date.parse(FIXED_NOW_ISO);
+const HOUR_MS = 3600000;
+const DAY_H = 24;
+
+const sha256 = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+
+async function openLegacy(fileName) {
+    const filePath = path.join(LEGACY_DIR, fileName);
+    const html = fs.readFileSync(filePath, 'utf8');
+    const errors = [];
+    const virtualConsole = new VirtualConsole();
+    virtualConsole.on('jsdomError', e => errors.push(`jsdomError: ${e && e.message ? e.message : e}`));
+    virtualConsole.on('error', (...a) => errors.push(`console.error: ${a.map(String).join(' ')}`));
+
+    const dom = new JSDOM(html, {
+        runScripts: 'dangerously', // run the inline legacy script; CDN <script src> tags are NOT fetched
+        pretendToBeVisual: true,
+        virtualConsole,
+        beforeParse(window) {
+            window.eval(`
+                (function () {
+                    const RealDate = Date;
+                    const FIXED = ${FIXED_NOW_MS};
+                    class FixedDate extends RealDate {
+                        constructor(...args) { if (args.length === 0) super(FIXED); else super(...args); }
+                        static now() { return FIXED; }
+                    }
+                    globalThis.Date = FixedDate;
+                    globalThis.__charts = [];
+                    globalThis.Chart = class {
+                        constructor(ctx, config) {
+                            this.config = config;
+                            this.data = config.data;
+                            this.options = config.options;
+                            this.updateCount = 0;
+                            globalThis.__charts.push(this);
+                        }
+                        update() { this.updateCount++; }
+                    };
+                    HTMLCanvasElement.prototype.getContext = function () { return {}; };
+                })();
+            `);
+        }
+    });
+
+    const { window } = dom;
+    if (window.document.readyState !== 'complete') {
+        await new Promise(resolve => window.addEventListener('load', resolve));
+    }
+    if (window.__charts.length !== 1) {
+        throw new Error(`${fileName}: expected exactly one chart, found ${window.__charts.length}`);
+    }
+
+    const $ = id => {
+        const node = window.document.getElementById(id);
+        if (!node) throw new Error(`${fileName}: element #${id} not found`);
+        return node;
+    };
+    return {
+        fileName,
+        sha256: sha256(filePath),
+        window,
+        chart: window.__charts[0],
+        errors,
+        $,
+        click: id => $(id).click(),
+        setValue: (id, value, eventName = 'input') => {
+            const node = $(id);
+            node.value = String(value);
+            node.dispatchEvent(new window.Event(eventName, { bubbles: true }));
+        },
+        setChecked: (id, on) => {
+            const node = $(id);
+            node.checked = Boolean(on);
+            node.dispatchEvent(new window.Event('change', { bubbles: true }));
+        },
+        text: id => $(id).textContent.replace(/\s+/g, ' ').trim()
+    };
+}
+
+const labelHours = (labels, originMs) => Array.from(labels, d => (d.getTime() - originMs) / HOUR_MS);
+const numbers = arr => Array.from(arr, v => (v === null || v === undefined ? null : Number(v)));
+
+function header(page) {
+    return {
+        what: 'Numeric output captured from an archived first-generation tool. Generated by tools/capture_legacy_golden.mjs. Do not edit by hand.',
+        source_file: `legacy/${page.fileName}`,
+        source_sha256: page.sha256,
+        captured_with: { fixed_now: FIXED_NOW_ISO, timezone: process.env.TZ, jsdom: JSDOM_VERSION, node: process.version }
+    };
+}
+
+// ---------------------------------------------------------------------------------------
+// 1. Paliplotter (oral risperidone, paliperidone palmitate 1-, 3- and 6-monthly)
+// ---------------------------------------------------------------------------------------
+async function capturePaliplotter() {
+    const page = await openLegacy('paliplotter_final_verbatim.html');
+    const scenarios = [];
+
+    const capture = (id, description, weeks, doses) => {
+        const { chart } = page;
+        const originMs = FIXED_NOW_MS + Math.min(...doses.map(d => d.offsetDays)) * DAY_H * HOUR_MS;
+        const total = chart.data.datasets.find(ds => ds.label === 'Total Concentration');
+        if (!total) throw new Error(`paliplotter ${id}: no total series`);
+        const perDose = chart.data.datasets.filter(ds => / on /.test(ds.label || ''));
+        if (perDose.length !== doses.length) {
+            throw new Error(`paliplotter ${id}: transcribed ${doses.length} doses but the tool plotted ${perDose.length}`);
+        }
+        scenarios.push({
+            id,
+            description,
+            weeks,
+            patient: {},
+            doses, // offsetDays relative to the frozen clock (08:00)
+            hours_from_first_dose: labelHours(chart.data.labels, originMs),
+            total_ng_ml: numbers(total.data), // the tool blanks values <= 0.01 to null
+            null_means: 'value <= 0.01 ng/mL (blanked by the legacy tool)',
+            toxicity_line_shown: chart.data.datasets.some(ds => ds.label === 'Toxicity Alert Level')
+        });
+    };
+
+    const range = n => Array.from({ length: n }, (_, i) => i);
+
+    page.setValue('x-axis-weeks', 52);
+    page.click('preset-pp1m-init');
+    capture('pali_pp1m_initiation', 'Preset: PP1M (Sustenna) Initiation — 234 mg day 1, 156 mg day 8, then 117 mg every 28 days x6', 52, [
+        { formulation: 'pp1m', doseMg: 234, offsetDays: 0 },
+        { formulation: 'pp1m', doseMg: 156, offsetDays: 7 },
+        ...range(6).map(i => ({ formulation: 'pp1m', doseMg: 117, offsetDays: 7 + (i + 1) * 28 }))
+    ]);
+
+    page.click('preset-pp3m-switch');
+    capture('pali_pp3m_switch', 'Preset: Switch to PP3M (Trinza) — 117 mg PP1M x4 every 28 days, then 410 mg PP3M x2 every 91 days', 52, [
+        ...range(4).map(i => ({ formulation: 'pp1m', doseMg: 117, offsetDays: i * 28 })),
+        { formulation: 'pp3m', doseMg: 410, offsetDays: 112 },
+        { formulation: 'pp3m', doseMg: 410, offsetDays: 203 }
+    ]);
+
+    page.setValue('x-axis-weeks', 80);
+    page.click('preset-pp6m-switch');
+    capture('pali_pp6m_switch', 'Preset: Switch to PP6M (Hafyera) — 156 mg PP1M x4 every 28 days, then 1092 mg PP6M x2 every 182 days (80-week view)', 80, [
+        ...range(4).map(i => ({ formulation: 'pp1m', doseMg: 156, offsetDays: i * 28 })),
+        { formulation: 'pp6m', doseMg: 1092, offsetDays: 112 },
+        { formulation: 'pp6m', doseMg: 1092, offsetDays: 294 }
+    ]);
+
+    // Manual entry path: oral risperidone 4 mg daily for 10 days.
+    page.click('clear-doses-btn');
+    page.setValue('formulation-type', 'oralRisperidone', 'change');
+    page.setValue('dose-mg', 4);
+    for (const i of range(10)) {
+        const day = new Date(FIXED_NOW_MS + i * DAY_H * HOUR_MS);
+        page.setValue('dose-day', day.getDate());
+        page.setValue('dose-month', day.getMonth() + 1);
+        page.setValue('dose-year', day.getFullYear());
+        page.click('add-dose-btn');
+    }
+    page.setValue('x-axis-weeks', 3);
+    page.click('update-timeframe-btn');
+    capture('pali_oral_risperidone_4mg_daily', 'Manual entry: oral risperidone 4 mg at 08:00 daily for 10 days (3-week view)', 3,
+        range(10).map(i => ({ formulation: 'oralRisperidone', doseMg: 4, offsetDays: i })));
+
+    if (page.errors.length) throw new Error(`paliplotter errors:\n${page.errors.join('\n')}`);
+    return { ...header(page), scenarios };
+}
+
+// ---------------------------------------------------------------------------------------
+// 2. Zuclopenthixol plotter (oral, acetate, decanoate)
+// ---------------------------------------------------------------------------------------
+async function captureZuclo() {
+    const page = await openLegacy('zuclo_plotter_reconstructed_v2.html');
+    const scenarios = [];
+
+    const cov = { cyp2d6Mult: 1.0, ddiMult: 1.0, age65: false, hepatic: false, food: false, academicF: false };
+    const applyCov = next => {
+        Object.assign(cov, { cyp2d6Mult: 1.0, ddiMult: 1.0, age65: false, hepatic: false, food: false, academicF: false }, next);
+        page.setValue('cov-cyp2d6', cov.cyp2d6Mult === 1 ? '1.0' : String(cov.cyp2d6Mult), 'change');
+        page.setValue('cov-ddi', cov.ddiMult === 1 ? '1.0' : (cov.ddiMult === 3 ? '3.0' : String(cov.ddiMult)), 'change');
+        page.setChecked('cov-age65', cov.age65);
+        page.setChecked('cov-hepatic', cov.hepatic);
+        page.setChecked('cov-food', cov.food);
+        page.setChecked('cov-academic-f', cov.academicF);
+    };
+
+    const capture = (id, description, weeks, doses) => {
+        const { chart } = page;
+        const total = chart.data.datasets[chart.data.datasets.length - 1];
+        if (total.label !== 'Total Zuclopenthixol (ng/mL)') throw new Error(`zuclo ${id}: no total series`);
+        if (chart.data.datasets.length - 1 !== doses.length) {
+            throw new Error(`zuclo ${id}: transcribed ${doses.length} doses but the tool plotted ${chart.data.datasets.length - 1}`);
+        }
+        const banner = page.$('guardrail-banner');
+        scenarios.push({
+            id,
+            description,
+            weeks,
+            patient: { ...cov },
+            doses,
+            hours_from_first_dose: labelHours(chart.data.labels, FIXED_NOW_MS),
+            total_ng_ml: numbers(total.data),
+            ui: {
+                peak_plasma: page.text('stat-cmax'),
+                max_14d_acetate: page.text('stat-ace14'),
+                max_7d_decanoate: page.text('stat-dec7'),
+                clearance_multiplier: page.text('stat-clmult'),
+                guardrail_banner: banner.classList.contains('hidden') ? null : Array.from(banner.children, n => n.textContent.trim()),
+                toxicity_line_shown: Boolean(chart.options.plugins.annotation.annotations.toxLine)
+            }
+        });
+    };
+
+    const bridge = [
+        { formulation: 'acetate', doseMg: 100, offsetDays: 0 },
+        { formulation: 'decanoate', doseMg: 200, offsetDays: 2 },
+        { formulation: 'decanoate', doseMg: 200, offsetDays: 16 },
+        { formulation: 'decanoate', doseMg: 200, offsetDays: 30 }
+    ];
+    const loading = [
+        { formulation: 'acetate', doseMg: 150, offsetDays: 0 },
+        { formulation: 'acetate', doseMg: 150, offsetDays: 2 },
+        { formulation: 'acetate', doseMg: 100, offsetDays: 4 }
+    ];
+    const oral = Array.from({ length: 10 }, (_, i) => ({ formulation: 'oral', doseMg: 20, offsetDays: i }));
+
+    applyCov({});
+    page.click('preset-bridge');
+    capture('zuclo_bridge', 'Preset: Acuphase 100 mg, then depot 200 mg on days 2, 16 and 30 (8-week view)', 8, bridge);
+
+    page.click('preset-acuphase-load');
+    capture('zuclo_acuphase_loading', 'Preset: intensive Acuphase loading 150 / 150 / 100 mg on days 1, 3 and 5 (2-week view)', 2, loading);
+
+    page.click('preset-oral-ss');
+    capture('zuclo_oral_20mg_daily', 'Preset: oral 20 mg daily x10 (2-week view)', 2, oral);
+
+    page.click('preset-bridge');
+    applyCov({ cyp2d6Mult: 0.67, ddiMult: 0.52, age65: true });
+    capture('zuclo_bridge_poor_metaboliser_elderly_fluoxetine', 'Bridge preset with CYP2D6 poor metaboliser + age >=65 + fluoxetine/paroxetine', 8, bridge);
+
+    applyCov({ ddiMult: 3.0, hepatic: true });
+    capture('zuclo_bridge_hepatic_carbamazepine', 'Bridge preset with hepatic impairment + carbamazepine', 8, bridge);
+
+    page.click('preset-oral-ss');
+    applyCov({ food: true });
+    capture('zuclo_oral_with_food', 'Oral preset taken with food (+25% bioavailability)', 2, oral);
+
+    applyCov({ food: true, academicF: true });
+    capture('zuclo_oral_with_food_academic_F', 'Oral preset with food and the "academic" bioavailability of 65%', 2, oral);
+
+    applyCov({});
+    page.click('preset-acuphase-load');
+    page.setChecked('cov-age65', true);
+    cov.age65 = true;
+    capture('zuclo_acuphase_loading_elderly', 'Acuphase loading preset in a patient aged >=65 (legacy tool raises its elderly single-dose guardrail)', 2, loading);
+
+    if (page.errors.length) throw new Error(`zuclo errors:\n${page.errors.join('\n')}`);
+    return { ...header(page), scenarios };
+}
+
+// ---------------------------------------------------------------------------------------
+// 3. The D2 Vanguard (multi-drug occupancy + the retired risk layer)
+// ---------------------------------------------------------------------------------------
+async function captureVanguard() {
+    const page = await openLegacy('d2_vanguard_v1.html');
+    const scenarios = [];
+
+    const patient = {
+        eGFR: 90, childPughIdx: 0, male: false, smoker: false,
+        chronicSensitization: false, diazepamActive: false, akathisiaPresent: false, rigidityPresent: false,
+        excludeZucloPD: false
+    };
+    const applyPatient = next => {
+        Object.assign(patient, {
+            childPughIdx: 0, male: false, smoker: false, chronicSensitization: false, diazepamActive: false,
+            akathisiaPresent: false, rigidityPresent: false, excludeZucloPD: false
+        }, next);
+        if (next.eGFR !== undefined) page.setValue('input-egfr', patient.eGFR);
+        page.setValue('input-childpugh', patient.childPughIdx, 'change');
+        page.setChecked('cov-male', patient.male);
+        page.setChecked('cov-smoker', patient.smoker);
+        page.setChecked('mod-sensitized', patient.chronicSensitization);
+        page.setChecked('mod-diazepam', patient.diazepamActive);
+        page.setChecked('sign-akathisia', patient.akathisiaPresent);
+        page.setChecked('sign-rigidity', patient.rigidityPresent);
+        page.setChecked('exclude-zuclo-pd', patient.excludeZucloPD);
+    };
+
+    const capture = (id, description, windowDays, doses) => {
+        const { chart } = page;
+        page.click('view-d2');
+        const hours = labelHours(chart.data.labels, FIXED_NOW_MS);
+        const occupancy = numbers(chart.data.datasets[0].data);
+        const annotationKeys = Object.keys(chart.options.plugins.annotation.annotations).sort();
+
+        page.click('view-pk');
+        const moiety = {};
+        for (const ds of chart.data.datasets) moiety[ds.label.replace(' (ng/mL)', '')] = numbers(ds.data);
+        page.click('view-d2');
+
+        scenarios.push({
+            id,
+            description,
+            window_days: windowDays,
+            patient: { ...patient },
+            doses, // offsetHours relative to "now" (the frozen clock); negative = already given
+            hours_from_now: hours,
+            occupancy_pct: occupancy,
+            moiety_ng_ml: moiety,
+            ui: {
+                current_occupancy: page.text('metric-now-occ'),
+                peak_occupancy: page.text('metric-peak-occ'),
+                danger_floor: page.text('metric-danger-floor'),
+                headline: page.text('status-headline'),
+                feedback_lines: Array.from(page.$('clinical-feedback-lines').children, n => n.textContent.trim()),
+                nms_banner_shown: !page.$('nms-critical-overlay').classList.contains('hidden'),
+                zuclo_proxy_warning_shown: !page.$('zuclo-proxy-warning').classList.contains('hidden'),
+                chart_annotations: annotationKeys,
+                emr_note: page.$('emr-output').textContent
+            }
+        });
+    };
+
+    const polyAcute = [
+        { formulation: 'pp1m', doseMg: 156, offsetHours: -336 },
+        { formulation: 'pp1m', doseMg: 156, offsetHours: -1008 },
+        { formulation: 'droperidol_im', doseMg: 10, offsetHours: 0 },
+        { formulation: 'quetiapine_ir', doseMg: 100, offsetHours: 2 }
+    ];
+    const renalTrap = [
+        { formulation: 'pp1m', doseMg: 234, offsetHours: -672 },
+        { formulation: 'pp1m', doseMg: 156, offsetHours: -504 },
+        { formulation: 'pp1m', doseMg: 156, offsetHours: 0 }
+    ];
+    const zucloOlanz = [
+        { formulation: 'zuclo_acetate', doseMg: 100, offsetHours: 0 },
+        { formulation: 'oral_olanzapine', doseMg: 10, offsetHours: -24 },
+        { formulation: 'oral_olanzapine', doseMg: 10, offsetHours: 0 },
+        { formulation: 'oral_olanzapine', doseMg: 10, offsetHours: 24 }
+    ];
+
+    // The tool boots with the polypharmacy preset already loaded.
+    page.click('preset-poly-acute'); patient.eGFR = 90; applyPatient({});
+    capture('vanguard_poly_acute', 'Preset: PP1M 156 mg (2 and 6 weeks ago) + IM droperidol 10 mg now + quetiapine 100 mg at +2 h (7-day view)', 7, polyAcute);
+
+    applyPatient({ chronicSensitization: true, diazepamActive: true, akathisiaPresent: true, rigidityPresent: true });
+    capture('vanguard_poly_acute_risk_layer_on', 'Same regimen with every risk-layer switch on (sensitisation, benzodiazepine masking, akathisia, lead-pipe rigidity). Recorded for history: this layer was deliberately retired.', 7, polyAcute);
+
+    page.click('preset-renal-trap'); patient.eGFR = 35; applyPatient({});
+    capture('vanguard_renal_trap', 'Preset: eGFR 35 with PP1M 234 mg (4 weeks ago), 156 mg (3 weeks ago), 156 mg now (6-week view)', 42, renalTrap);
+
+    page.click('preset-zuclo-olanz'); patient.eGFR = 90; applyPatient({});
+    capture('vanguard_acuphase_olanzapine', 'Preset: Acuphase 100 mg now + oral olanzapine 10 mg at -24 h, 0 h and +24 h (14-day view)', 14, zucloOlanz);
+
+    applyPatient({ excludeZucloPD: true });
+    capture('vanguard_acuphase_olanzapine_zuclo_excluded', 'Same regimen with zuclopenthixol excluded from the occupancy sum', 14, zucloOlanz);
+
+    applyPatient({ male: true, smoker: true, childPughIdx: 2 });
+    capture('vanguard_acuphase_olanzapine_male_smoker_childpugh_b', 'Same regimen in a male smoker with Child-Pugh B hepatic impairment', 14, zucloOlanz);
+
+    // Manual entry path, short window, changed eGFR.
+    page.click('clear-btn');
+    applyPatient({ eGFR: 60 });
+    page.setValue('window-days', '3', 'change');
+    const manual = [
+        { formulation: 'oral_risperidone', doseMg: 4, offsetHours: -48 },
+        { formulation: 'oral_risperidone', doseMg: 4, offsetHours: -24 },
+        { formulation: 'oral_risperidone', doseMg: 4, offsetHours: 0 },
+        { formulation: 'oral_olanzapine', doseMg: 10, offsetHours: -12 },
+        { formulation: 'zuclo_oral', doseMg: 20, offsetHours: -6 },
+        { formulation: 'zuclo_decanoate', doseMg: 200, offsetHours: -240 },
+        { formulation: 'pp3m', doseMg: 410, offsetHours: -720 },
+        { formulation: 'pp6m', doseMg: 1092, offsetHours: -2160 }
+    ];
+    for (const d of manual) {
+        page.setValue('drug-select', d.formulation, 'change');
+        page.setValue('dose-mg', d.doseMg);
+        page.setValue('offset-hours', d.offsetHours);
+        page.click('add-dose-btn');
+    }
+    capture('vanguard_manual_mixed_egfr60', 'Manual entry at eGFR 60: every remaining formulation at least once (72-hour view)', 3, manual);
+
+    if (page.errors.length) throw new Error(`vanguard errors:\n${page.errors.join('\n')}`);
+    return { ...header(page), scenarios };
+}
+
+// ---------------------------------------------------------------------------------------
+const outputs = {
+    'paliplotter.json': await capturePaliplotter(),
+    'zuclo_plotter.json': await captureZuclo(),
+    'd2_vanguard.json': await captureVanguard()
+};
+
+fs.mkdirSync(OUT_DIR, { recursive: true });
+for (const [name, payload] of Object.entries(outputs)) {
+    const file = path.join(OUT_DIR, name);
+    fs.writeFileSync(file, JSON.stringify(payload) + '\n');
+    console.log(`${name}: ${payload.scenarios.length} scenarios, ${(fs.statSync(file).size / 1024).toFixed(0)} kB`);
+}
+process.exit(0); // jsdom keeps timers alive

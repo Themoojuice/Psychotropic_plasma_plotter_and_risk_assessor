@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0f172a">
+    <title>Zuclopenthixol PK Simulator — Reconstructed v2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+    <style>
+        body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+        .sticky-bar { position: sticky; bottom: 0; z-index: 30; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen pb-16">
+
+<div class="max-w-7xl mx-auto px-3 sm:px-6 py-4">
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Zuclopenthixol Pharmacokinetics Simulator</h1>
+            <p class="text-xs sm:text-sm text-slate-600">Oral (Clopixol), Acetate (Acuphase), &amp; Decanoate (Depot) — Flip-flop corrected + AGNP TDM &amp; cumulative dose guardrails</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-semibold border border-amber-300">Educational / Clinical Support</span>
+        </div>
+    </header>
+
+    <!-- Graph-First Mobile-Optimized Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- CHART COLUMN (Top on mobile, Right on desktop) -->
+        <div class="lg:col-span-8 lg:order-2 space-y-4">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-xs font-semibold text-slate-500 uppercase mr-1">Zoom:</span>
+                        <button data-weeks="2" class="zoom-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 hover:bg-indigo-100 text-slate-700">2w</button>
+                        <button data-weeks="4" class="zoom-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 hover:bg-indigo-100 text-slate-700">4w</button>
+                        <button data-weeks="8" class="zoom-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-indigo-600 text-white">8w</button>
+                        <button data-weeks="18" class="zoom-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 hover:bg-indigo-100 text-slate-700">18w</button>
+                        <div class="flex items-center ml-1">
+                            <input type="number" id="x-axis-weeks" value="8" min="1" max="52" class="w-14 px-1.5 py-1 text-xs border border-slate-300 rounded-md text-center">
+                            <span class="text-xs text-slate-500 ml-1">wks</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs">
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium text-slate-700">
+                            <input type="checkbox" id="toggle-tdm" checked class="rounded text-indigo-600">
+                            AGNP Range (4–50 ng/mL)
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium text-slate-700">
+                            <input type="checkbox" id="toggle-log" class="rounded text-indigo-600">
+                            Log Scale
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Dynamic Guardrail Banner -->
+                <div id="guardrail-banner" class="hidden mb-3 p-3 rounded-lg border text-xs font-medium"></div>
+
+                <div class="relative h-[360px] sm:h-[480px]">
+                    <canvas id="pkChart"></canvas>
+                </div>
+
+                <!-- Live Summary Metrics Strip -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 pt-3 border-t border-slate-100 text-center">
+                    <div class="bg-slate-50 rounded-lg p-2 border border-slate-200">
+                        <div class="text-[11px] text-slate-500 uppercase font-semibold">Peak Plasma Conc</div>
+                        <div id="stat-cmax" class="text-base font-bold text-slate-900">—</div>
+                    </div>
+                    <div class="bg-slate-50 rounded-lg p-2 border border-slate-200">
+                        <div class="text-[11px] text-slate-500 uppercase font-semibold">Max 14d Acetate</div>
+                        <div id="stat-ace14" class="text-base font-bold text-slate-900">0 mg</div>
+                    </div>
+                    <div class="bg-slate-50 rounded-lg p-2 border border-slate-200">
+                        <div class="text-[11px] text-slate-500 uppercase font-semibold">Max 7d Decanoate</div>
+                        <div id="stat-dec7" class="text-base font-bold text-slate-900">0 mg</div>
+                    </div>
+                    <div class="bg-slate-50 rounded-lg p-2 border border-slate-200">
+                        <div class="text-[11px] text-slate-500 uppercase font-semibold">Clearance Multiplier</div>
+                        <div id="stat-clmult" class="text-base font-bold text-indigo-700">1.00×</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Static Clinical Reference / AGNP Info Box -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 text-xs text-slate-700">
+                <h2 class="text-sm font-bold text-slate-900 mb-2">Clinical &amp; Pharmacometric Reference (AGNP / TGA / Lundbeck)</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                        <div class="font-bold text-slate-900 mb-1">Depot Trough Target (AGNP L3)</div>
+                        <p><strong>4–50 ng/mL</strong> (4–50 µg/L) steady-state trough. Lab alert / toxicity threshold: <strong>&ge;100 ng/mL</strong> (appears automatically when peak &gt;80 ng/mL).</p>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                        <div class="font-bold text-slate-900 mb-1">Acuphase (Acetate) Guardrails</div>
+                        <p><strong>Tmax ~36 h</strong> (NOT rapid tranquilisation). Sustained 48–72 h plateau. Max cumulative dose <strong>400 mg over &le;2 weeks</strong> (100 mg max single dose if age &ge;65).</p>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                        <div class="font-bold text-slate-900 mb-1">Calibration Anchors</div>
+                        <p>Oral 20 mg/day &rarr; Css,avg ~13 ng/mL (F=47%). Acuphase 100 mg &rarr; Cmax ~41–43 ng/mL at ~36 h. Depot apparent t½ ~19 days (SS ~3 months).</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTROLS COLUMN (Scrolling Pane below chart on mobile, Left on desktop) -->
+        <div class="lg:col-span-4 lg:order-1 space-y-4">
+            <!-- Quick Presets -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+                <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wide mb-2.5">Clinical Presets</h2>
+                <div class="grid grid-cols-1 gap-2">
+                    <button id="preset-acuphase-load" class="w-full text-left px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-900">
+                        Intensive Acuphase Loading (150 / 150 / 100 mg Days 1, 3, 5)
+                    </button>
+                    <button id="preset-bridge" class="w-full text-left px-3 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold text-indigo-900">
+                        Acuphase 100 mg &rarr; Depot 200 mg Q2W Bridge
+                    </button>
+                    <button id="preset-oral-ss" class="w-full text-left px-3 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold text-emerald-900">
+                        Oral Validation Anchor (20 mg daily &times; 10 days)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Add Dose Panel -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
+                <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wide border-b pb-2">Add Dose</h2>
+                <div>
+                    <label for="formulation" class="block text-xs font-semibold text-slate-700 mb-1">Formulation</label>
+                    <select id="formulation" class="w-full p-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        <option value="acetate">Acetate (Acuphase IM)</option>
+                        <option value="decanoate">Decanoate (Depot IM)</option>
+                        <option value="oral">Oral (Tablet — Dihydrochloride)</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label for="dose-mg" class="block text-xs font-semibold text-slate-700 mb-1">Dosage (mg)</label>
+                        <input type="number" id="dose-mg" value="100" step="any" min="1" class="w-full p-2 text-sm border border-slate-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label for="dose-date" class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+                        <input type="date" id="dose-date" class="w-full p-2 text-sm border border-slate-300 rounded-lg">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label for="dose-time" class="block text-xs font-semibold text-slate-700 mb-1">Time</label>
+                        <input type="time" id="dose-time" value="08:00" class="w-full p-2 text-sm border border-slate-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label for="repeat-count" class="block text-xs font-semibold text-slate-700 mb-1">Repeat (&times; doses)</label>
+                        <div class="flex gap-1">
+                            <input type="number" id="repeat-count" value="1" min="1" max="30" class="w-1/2 p-2 text-sm border border-slate-300 rounded-lg" title="Count">
+                            <input type="number" id="repeat-days" value="14" min="1" max="60" class="w-1/2 p-2 text-sm border border-slate-300 rounded-lg" title="Interval (days)">
+                        </div>
+                        <span class="text-[10px] text-slate-400">Count / Interval (days)</span>
+                    </div>
+                </div>
+                <div id="error-message" class="text-xs text-rose-600 font-semibold min-h-[1rem]"></div>
+                <div class="sticky-bar bg-white pt-1">
+                    <button id="add-dose-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-lg shadow-sm transition">
+                        + Add Dose to Timeline
+                    </button>
+                </div>
+            </div>
+
+            <!-- Covariates & DDI Modifiers -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
+                <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wide border-b pb-2">Patient Covariates &amp; DDIs</h2>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label for="cov-cyp2d6" class="block text-xs font-semibold text-slate-700 mb-1">CYP2D6 Phenotype</label>
+                        <select id="cov-cyp2d6" class="w-full p-1.5 text-xs border border-slate-300 rounded-md">
+                            <option value="1.0">Normal (NM) — 1.0&times;</option>
+                            <option value="0.77">Intermediate (IM) — +30% exp</option>
+                            <option value="0.67">Poor (PM) — +50% exp</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="cov-ddi" class="block text-xs font-semibold text-slate-700 mb-1">CYP DDI Modifier</label>
+                        <select id="cov-ddi" class="w-full p-1.5 text-xs border border-slate-300 rounded-md">
+                            <option value="1.0">None</option>
+                            <option value="0.52">Fluoxetine/Paroxetine (+85-93%)</option>
+                            <option value="3.0">Carbamazepine (-67% exp)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="space-y-1.5 text-xs">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="cov-age65" class="rounded text-indigo-600">
+                        <span>Age &ge;65 years (+30% exposure; multiplicative w/ PM)</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="cov-hepatic" class="rounded text-indigo-600">
+                        <span>Hepatic Impairment (50% clearance reduction)</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="cov-food" class="rounded text-indigo-600">
+                        <span>Oral taken with food (+25% oral bioavailability)</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="cov-academic-f" class="rounded text-indigo-600">
+                        <span>Use academic oral F = 65% (default regulatory = 47%)</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Dosing History -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+                <div class="flex items-center justify-between border-b pb-2 mb-2">
+                    <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wide">Dosing History</h2>
+                    <button id="clear-doses-btn" class="text-xs font-semibold text-rose-600 hover:text-rose-800">Clear All</button>
+                </div>
+                <div id="dose-list" class="space-y-2 max-h-64 overflow-y-auto pr-1 text-xs">
+                    <p id="no-doses-msg" class="text-slate-400 text-center py-4">No doses added yet.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(() => {
+    // Pure PK Profiles grounded in consolidated Drive research + March 2026 spec
+    const LN2 = Math.LN2;
+    const PROFILES = {
+        oral: {
+            label: 'Oral',
+            F: 0.47,
+            Vd: 870,
+            t_half_elim: 20,     // intrinsic elimination t1/2 (h)
+            t_half_abs: 1.5,     // absorption t1/2 (h)
+            esterFactor: 1.0,
+            dash: [2, 2]
+        },
+        acetate: {
+            label: 'Acetate (Acuphase)',
+            F: 1.0,
+            Vd: 870,
+            t_half_elim: 30,     // apparent flip-flop composite calibrated to Cmax ~41-43 ng/mL at ~36-38h
+            t_half_abs: 24,
+            esterFactor: 1.105,  // MW acetate 443.0 / base 400.9
+            dash: [6, 4]
+        },
+        decanoate: {
+            label: 'Decanoate (Depot)',
+            F: 0.60,
+            Vd: 1400,
+            t_half_elim: 72,     // flip-flop controlled by 19-day absorption t1/2
+            t_half_abs: 456,     // 19 days
+            esterFactor: 1.0,
+            dash: []
+        }
+    };
+
+    const COLORS = ['#2563eb', '#dc2626', '#7c3aed', '#059669', '#d97706', '#0891b2', '#db2777', '#475569'];
+
+    const state = {
+        doses: [],
+        weeks: 8,
+        showTdm: true,
+        logScale: false,
+        cyp2d6Mult: 1.0,
+        ddiMult: 1.0,
+        age65: false,
+        hepatic: false,
+        food: false,
+        academicF: false
+    };
+
+    let chart = null;
+
+    const el = id => document.getElementById(id);
+
+    function getClearanceMultiplier() {
+        let mult = state.cyp2d6Mult * state.ddiMult;
+        if (state.age65) mult *= 0.77;
+        if (state.hepatic) mult *= 0.50;
+        return mult;
+    }
+
+    function bateman(t_h, doseMg, profile) {
+        if (t_h <= 0) return 0;
+        let F = profile.F;
+        if (profile.label === 'Oral') {
+            F = state.academicF ? 0.65 : 0.47;
+            if (state.food) F = Math.min(1.0, F * 1.25);
+        }
+        const activeDoseMg = doseMg / profile.esterFactor;
+        const doseNg = activeDoseMg * 1e6;
+        const clMult = getClearanceMultiplier();
+        const Ka = LN2 / profile.t_half_abs;
+        const Ke = (LN2 / profile.t_half_elim) * clMult;
+
+        // L'Hopital singularity guard
+        if (Math.abs(Ka - Ke) < 1e-9) {
+            return (F * Ka * doseNg / (profile.Vd * 1000)) * t_h * Math.exp(-Ke * t_h);
+        }
+        const conc = (F * Ka * doseNg) / (profile.Vd * 1000 * (Ka - Ke)) *
+                     (Math.exp(-Ke * t_h) - Math.exp(-Ka * t_h));
+        return conc > 0 && Number.isFinite(conc) ? conc : 0;
+    }
+
+    function trailingDoseTotal(timestampMs, formulationKey, windowDays) {
+        const windowMs = windowDays * 24 * 3600 * 1000;
+        let sum = 0;
+        for (const d of state.doses) {
+            if (d.formulation === formulationKey) {
+                const dt = timestampMs - d.date.getTime();
+                if (dt >= 0 && dt <= windowMs) sum += d.dose;
+            }
+        }
+        return sum;
+    }
+
+    function buildAdaptiveTimeline(startMs, durationHours) {
+        const set = new Set();
+        const basePoints = 320;
+        for (let i = 0; i <= basePoints; i++) {
+            set.add(Number(((i / basePoints) * durationHours).toFixed(3)));
+        }
+        // High-res points around every dose event (0..72h post-dose)
+        for (const d of state.doses) {
+            const offsetH = (d.date.getTime() - startMs) / 3600000;
+            for (const dt of [0, 0.5, 1, 2, 4, 6, 8, 12, 18, 24, 30, 36, 48, 60, 72]) {
+                const h = offsetH + dt;
+                if (h >= 0 && h <= durationHours) set.add(Number(h.toFixed(3)));
+            }
+        }
+        return Array.from(set).sort((a, b) => a - b);
+    }
+
+    function render() {
+        try {
+            renderDoseList();
+            el('stat-clmult').textContent = getClearanceMultiplier().toFixed(2) + '×';
+
+            if (!chart) return;
+            if (state.doses.length === 0) {
+                chart.data.labels = [];
+                chart.data.datasets = [];
+                chart.options.plugins.annotation.annotations = {};
+                chart.update();
+                el('stat-cmax').textContent = '—';
+                el('stat-ace14').textContent = '0 mg';
+                el('stat-dec7').textContent = '0 mg';
+                el('guardrail-banner').classList.add('hidden');
+                return;
+            }
+
+            const sorted = [...state.doses].sort((a, b) => a.date - b.date);
+            const startMs = sorted[0].date.getTime();
+            const durationH = state.weeks * 7 * 24;
+            const timeHours = buildAdaptiveTimeline(startMs, durationH);
+            const labels = timeHours.map(h => new Date(startMs + h * 3600000));
+
+            const total = new Array(timeHours.length).fill(0);
+            const datasets = [];
+
+            sorted.forEach((dose, idx) => {
+                const profile = PROFILES[dose.formulation];
+                const tDoseH = (dose.date.getTime() - startMs) / 3600000;
+                const curve = timeHours.map(h => {
+                    const c = bateman(h - tDoseH, dose.dose, profile);
+                    return c;
+                });
+                curve.forEach((v, i) => { total[i] += v; });
+
+                datasets.push({
+                    label: `${dose.dose}mg ${profile.label} (${dose.date.toLocaleDateString('en-AU')})`,
+                    data: curve.map(c => (state.logScale ? (c > 0.05 ? c : null) : (c > 0.01 ? c : null))),
+                    borderColor: dose.color,
+                    borderWidth: 1.5,
+                    borderDash: profile.dash,
+                    pointRadius: 0,
+                    tension: 0.15,
+                    spanGaps: false
+                });
+            });
+
+            datasets.push({
+                label: 'Total Zuclopenthixol (ng/mL)',
+                data: total.map(c => (state.logScale ? (c > 0.05 ? c : null) : c)),
+                borderColor: '#0f172a',
+                borderWidth: 3.5,
+                pointRadius: 0,
+                tension: 0.15,
+                spanGaps: true
+            });
+
+            const cMax = Math.max(...total, 0);
+            let maxAce14 = 0;
+            let maxDec7 = 0;
+            for (const d of sorted) {
+                maxAce14 = Math.max(maxAce14, trailingDoseTotal(d.date.getTime(), 'acetate', 14));
+                maxDec7 = Math.max(maxDec7, trailingDoseTotal(d.date.getTime(), 'decanoate', 7));
+            }
+
+            el('stat-cmax').textContent = `${cMax.toFixed(1)} ng/mL`;
+            el('stat-ace14').textContent = `${maxAce14.toFixed(0)} mg`;
+            el('stat-ace14').className = maxAce14 > 400 ? 'text-base font-bold text-rose-600' : 'text-base font-bold text-slate-900';
+            el('stat-dec7').textContent = `${maxDec7.toFixed(0)} mg`;
+
+            // Clinical Guardrail Banner
+            const warnings = [];
+            if (cMax >= 100) warnings.push(`CRITICAL: Peak concentration (${cMax.toFixed(1)} ng/mL) reaches/exceeds AGNP laboratory toxicity alert threshold (100 ng/mL).`);
+            else if (cMax > 50) warnings.push(`CAUTION: Peak concentration (${cMax.toFixed(1)} ng/mL) exceeds AGNP depot trough ceiling (50 ng/mL) — heightened EPSE/sedation risk.`);
+            if (maxAce14 > 400) warnings.push(`LIMIT EXCEEDED: Trailing 14-day Acuphase total (${maxAce14} mg) exceeds maximum licensed 400 mg / 2-week ceiling.`);
+            if (state.age65 && sorted.some(d => d.formulation === 'acetate' && d.dose > 100)) {
+                warnings.push(`ELDERLY GUARDRAIL: Single Acuphase dose >100 mg detected in patient aged ≥65 years.`);
+            }
+
+            const banner = el('guardrail-banner');
+            if (warnings.length > 0) {
+                const severe = cMax >= 100 || maxAce14 > 400;
+                banner.className = `mb-3 p-3 rounded-lg border text-xs font-medium space-y-1 ${severe ? 'bg-rose-50 border-rose-300 text-rose-900' : 'bg-amber-50 border-amber-300 text-amber-900'}`;
+                banner.innerHTML = warnings.map(w => `<div>• ${w}</div>`).join('');
+            } else {
+                banner.classList.add('hidden');
+            }
+
+            // Dynamic Chart Annotations
+            const annotations = {};
+            if (state.showTdm) {
+                annotations.tdmBox = {
+                    type: 'box',
+                    yMin: 4,
+                    yMax: 50,
+                    backgroundColor: 'rgba(16, 185, 129, 0.10)',
+                    borderColor: 'rgba(16, 185, 129, 0.45)',
+                    borderWidth: 1,
+                    borderDash: [4, 4],
+                    label: {
+                        display: true,
+                        content: 'AGNP Depot Trough Range (4–50 ng/mL)',
+                        position: { x: 'end', y: 'start' },
+                        color: '#065f46',
+                        font: { size: 10, weight: 'bold' }
+                    }
+                };
+            }
+            if (cMax >= 80) {
+                annotations.toxLine = {
+                    type: 'line',
+                    yMin: 100,
+                    yMax: 100,
+                    borderColor: '#dc2626',
+                    borderWidth: 2,
+                    borderDash: [8, 4],
+                    label: {
+                        display: true,
+                        content: 'Toxicity Alert Level (100 ng/mL)',
+                        position: 'end',
+                        backgroundColor: 'rgba(220, 38, 38, 0.85)',
+                        color: '#fff',
+                        font: { size: 10, weight: 'bold' }
+                    }
+                };
+            }
+
+            chart.options.scales.y.type = state.logScale ? 'logarithmic' : 'linear';
+            chart.options.scales.y.min = state.logScale ? 0.5 : 0;
+            chart.options.scales.x.min = new Date(startMs);
+            chart.options.scales.x.max = new Date(startMs + durationH * 3600000);
+            chart.options.plugins.annotation.annotations = annotations;
+            chart.data.labels = labels;
+            chart.data.datasets = datasets;
+            chart.update();
+        } catch (err) {
+            console.error('Render error:', err);
+            el('error-message').textContent = 'Simulation error: ' + err.message;
+        }
+    }
+
+    function renderDoseList() {
+        const list = el('dose-list');
+        state.doses.sort((a, b) => a.date - b.date);
+        list.innerHTML = '';
+        if (state.doses.length === 0) {
+            list.innerHTML = '<p class="text-slate-400 text-center py-4">No doses added yet.</p>';
+            return;
+        }
+        state.doses.forEach((d, idx) => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-200';
+            row.innerHTML = `
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-3 h-3 rounded-full shrink-0" style="background:${d.color}"></span>
+                    <div class="truncate">
+                        <span class="font-bold text-slate-900">${d.dose} mg</span>
+                        <span class="text-slate-600">${PROFILES[d.formulation].label}</span>
+                        <div class="text-[11px] text-slate-500">${d.date.toLocaleString('en-AU', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' })}</div>
+                    </div>
+                </div>
+                <button data-idx="${idx}" class="rm-btn text-slate-400 hover:text-rose-600 font-bold text-lg px-1">&times;</button>`;
+            list.appendChild(row);
+        });
+    }
+
+    function addDose(formulation, doseMg, dateObj) {
+        state.doses.push({
+            formulation,
+            dose: doseMg,
+            date: new Date(dateObj.getTime()),
+            color: COLORS[state.doses.length % COLORS.length]
+        });
+    }
+
+    function initChart() {
+        const ctx = el('pkChart').getContext('2d');
+        chart = new Chart(ctx, {
+            type: 'line',
+            data: { labels: [], datasets: [] },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    x: {
+                        type: 'time',
+                        time: { tooltipFormat: 'dd MMM yyyy HH:mm', displayFormats: { day: 'dd MMM', week: 'dd MMM' } },
+                        title: { display: true, text: 'Date / Time' }
+                    },
+                    y: {
+                        type: 'linear',
+                        beginAtZero: true,
+                        title: { display: true, text: 'Plasma Zuclopenthixol (ng/mL = µg/L)' }
+                    }
+                },
+                plugins: {
+                    legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => ctx.parsed.y !== null ? `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)} ng/mL` : null,
+                            afterBody: items => {
+                                if (!items.length) return '';
+                                const ts = items[0].parsed.x;
+                                const ace14 = trailingDoseTotal(ts, 'acetate', 14);
+                                const dec7 = trailingDoseTotal(ts, 'decanoate', 7);
+                                return [
+                                    '──────────────────────',
+                                    `Trailing 14d Acetate: ${ace14.toFixed(0)} mg ${ace14 > 400 ? '(>400mg LIMIT!)' : ''}`,
+                                    `Trailing 7d Decanoate: ${dec7.toFixed(0)} mg`
+                                ];
+                            }
+                        }
+                    },
+                    annotation: { annotations: {} }
+                }
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const today = new Date();
+        el('dose-date').value = today.toISOString().split('T')[0];
+
+        initChart();
+
+        el('formulation').addEventListener('change', e => {
+            const defaults = { acetate: 100, decanoate: 200, oral: 20 };
+            el('dose-mg').value = defaults[e.target.value] || 100;
+            el('repeat-days').value = e.target.value === 'oral' ? 1 : (e.target.value === 'acetate' ? 2 : 14);
+        });
+
+        el('add-dose-btn').addEventListener('click', () => {
+            el('error-message').textContent = '';
+            const formulation = el('formulation').value;
+            const dose = parseFloat(el('dose-mg').value);
+            const dateStr = el('dose-date').value;
+            const timeStr = el('dose-time').value || '08:00';
+            const count = Math.max(1, parseInt(el('repeat-count').value, 10) || 1);
+            const intervalDays = Math.max(1, parseInt(el('repeat-days').value, 10) || 1);
+
+            if (!Number.isFinite(dose) || dose <= 0 || !dateStr) {
+                el('error-message').textContent = 'Enter a valid positive dose and date.';
+                return;
+            }
+            const base = new Date(`${dateStr}T${timeStr}:00`);
+            if (isNaN(base.getTime())) {
+                el('error-message').textContent = 'Invalid date/time.';
+                return;
+            }
+            for (let i = 0; i < count; i++) {
+                addDose(formulation, dose, new Date(base.getTime() + i * intervalDays * 86400000));
+            }
+            render();
+        });
+
+        el('dose-list').addEventListener('click', e => {
+            if (e.target.classList.contains('rm-btn')) {
+                const idx = parseInt(e.target.dataset.idx, 10);
+                if (idx >= 0 && idx < state.doses.length) {
+                    state.doses.splice(idx, 1);
+                    render();
+                }
+            }
+        });
+
+        el('clear-doses-btn').addEventListener('click', () => { state.doses = []; render(); });
+
+        document.querySelectorAll('.zoom-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.weeks = parseInt(btn.dataset.weeks, 10);
+                el('x-axis-weeks').value = state.weeks;
+                document.querySelectorAll('.zoom-btn').forEach(b => b.className = 'zoom-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 hover:bg-indigo-100 text-slate-700');
+                btn.className = 'zoom-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-indigo-600 text-white';
+                render();
+            });
+        });
+
+        el('x-axis-weeks').addEventListener('change', e => {
+            state.weeks = Math.max(1, Math.min(52, parseInt(e.target.value, 10) || 8));
+            render();
+        });
+
+        el('toggle-tdm').addEventListener('change', e => { state.showTdm = e.target.checked; render(); });
+        el('toggle-log').addEventListener('change', e => { state.logScale = e.target.checked; render(); });
+        el('cov-cyp2d6').addEventListener('change', e => { state.cyp2d6Mult = parseFloat(e.target.value); render(); });
+        el('cov-ddi').addEventListener('change', e => { state.ddiMult = parseFloat(e.target.value); render(); });
+        el('cov-age65').addEventListener('change', e => { state.age65 = e.target.checked; render(); });
+        el('cov-hepatic').addEventListener('change', e => { state.hepatic = e.target.checked; render(); });
+        el('cov-food').addEventListener('change', e => { state.food = e.target.checked; render(); });
+        el('cov-academic-f').addEventListener('change', e => { state.academicF = e.target.checked; render(); });
+
+        // Presets
+        el('preset-acuphase-load').addEventListener('click', () => {
+            state.doses = [];
+            state.weeks = 2;
+            el('x-axis-weeks').value = 2;
+            const t0 = new Date(); t0.setHours(8,0,0,0);
+            addDose('acetate', 150, t0);
+            addDose('acetate', 150, new Date(t0.getTime() + 2 * 86400000));
+            addDose('acetate', 100, new Date(t0.getTime() + 4 * 86400000));
+            render();
+        });
+
+        el('preset-bridge').addEventListener('click', () => {
+            state.doses = [];
+            state.weeks = 8;
+            el('x-axis-weeks').value = 8;
+            const t0 = new Date(); t0.setHours(8,0,0,0);
+            addDose('acetate', 100, t0);
+            addDose('decanoate', 200, new Date(t0.getTime() + 2 * 86400000));
+            addDose('decanoate', 200, new Date(t0.getTime() + 16 * 86400000));
+            addDose('decanoate', 200, new Date(t0.getTime() + 30 * 86400000));
+            render();
+        });
+
+        el('preset-oral-ss').addEventListener('click', () => {
+            state.doses = [];
+            state.weeks = 2;
+            el('x-axis-weeks').value = 2;
+            const t0 = new Date(); t0.setHours(8,0,0,0);
+            for (let d = 0; d < 10; d++) {
+                addDose('oral', 20, new Date(t0.getTime() + d * 86400000));
+            }
+            render();
+        });
+
+        // Default initial example
+        el('preset-bridge').click();
+    });
+})();
+</script>
+</body>
+</html>

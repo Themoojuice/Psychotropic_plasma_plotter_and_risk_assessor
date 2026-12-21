@@ -1,0 +1,604 @@
+{
+  "what": "Published or product-information figures that the pharmacokinetic model is expected to reproduce. Evaluated against the real engine and the live constants by tests/anchors.test.mjs; summarised for people in docs/ANCHOR_REPORT.md (npm run anchors:report).",
+  "how_to_add": "Add an entry with a source you have actually opened, say so in \"verification\", and leave status as expected_pass. If the model misses, either fix the model or set status to known_discrepancy with an audit_ref pointing at a finding in docs/MODEL_AUDIT.md. Never widen a window to make a test pass.",
+  "evaluated_at": "Reference covariates (eGFR 120 mL/min, no hepatic impairment, normal CYP2D6, female non-smoker): the one patient for whom every clearance scaler in engine/pk_solver.mjs is exactly 1.",
+  "defaults": {
+    "point_tolerance_pct": 20,
+    "range_slack_pct": 10
+  },
+  "status_values": {
+    "expected_pass": "The model must land inside the window. A miss fails the test run.",
+    "known_discrepancy": "The model is known to miss. Reported as TODO, does not fail the run, and must name an audit_ref. If the model later lands inside the window the test fails until the status is flipped back, so this list cannot go stale."
+  },
+  "anchors": [
+    {
+      "id": "zuclo_oral_cavg_20mg_daily",
+      "formulation": "zuclo_oral",
+      "regimen": {
+        "dose_mg": 20,
+        "interval_days": 1
+      },
+      "metric": "cavg_ss",
+      "unit": "ng/mL",
+      "expected": {
+        "value": 13,
+        "tolerance_pct": 15
+      },
+      "claim": "Oral zuclopenthixol 20 mg/day gives an average steady-state level of about 13 ng/mL.",
+      "source": "Clopixol product monograph, as quoted by First-generation research pack (legacy/HANDOFF_AND_ARCHITECTURE.md and legacy/pk_pd_parameters_master.json) and independently by O'Neill JR, Taylor DM, Horowitz MA. Ther Adv Psychopharmacol 2024;14:20451253241272790. doi:10.1177/20451253241272790 (PMC11401015)",
+      "origin": "legacy_pack",
+      "verification": "Secondary source (O'Neill 2024 full text) retrieved 2026-12-21. Product information itself not opened.",
+      "status": "expected_pass"
+    },
+    {
+      "id": "zuclo_oral_12h_level_10mg_daily",
+      "formulation": "zuclo_oral",
+      "regimen": {
+        "dose_mg": 10,
+        "interval_days": 1
+      },
+      "metric": "conc_ss_at",
+      "at_hours": 12,
+      "unit": "ng/mL",
+      "expected": {
+        "value": 6.5,
+        "tolerance_pct": 15
+      },
+      "claim": "Oral zuclopenthixol 10 mg/day gives about 6.5 ng/mL at 12 hours post-dose at steady state.",
+      "source": "First-generation research pack (legacy/HANDOFF_AND_ARCHITECTURE.md and legacy/pk_pd_parameters_master.json)",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "note": "The pack words this as a \"12h Css,min\"; read here as the level 12 hours after a once-daily dose. Not independent of the 20 mg/day anchor (it is exactly half).",
+      "status": "expected_pass"
+    },
+    {
+      "id": "zuclo_oral_tmax",
+      "formulation": "zuclo_oral",
+      "regimen": {
+        "dose_mg": 20
+      },
+      "metric": "tmax_single",
+      "unit": "h",
+      "expected": {
+        "min": 2,
+        "max": 12
+      },
+      "claim": "Oral zuclopenthixol peaks about 4 hours after a dose (range 2-12 hours).",
+      "source": "First-generation research pack (legacy/HANDOFF_AND_ARCHITECTURE.md and legacy/pk_pd_parameters_master.json)",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "status": "expected_pass"
+    },
+    {
+      "id": "zuclo_acetate_cmax_100mg",
+      "formulation": "zuclo_acetate",
+      "regimen": {
+        "dose_mg": 100
+      },
+      "metric": "cmax_single",
+      "unit": "ng/mL",
+      "expected": {
+        "value": 41,
+        "tolerance_pct": 15
+      },
+      "claim": "Acuphase 100 mg single dose peaks at about 41 ng/mL.",
+      "source": "First-generation research pack (legacy/HANDOFF_AND_ARCHITECTURE.md and legacy/pk_pd_parameters_master.json)",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "status": "expected_pass"
+    },
+    {
+      "id": "zuclo_acetate_tmax_100mg",
+      "formulation": "zuclo_acetate",
+      "regimen": {
+        "dose_mg": 100
+      },
+      "metric": "tmax_single",
+      "unit": "h",
+      "expected": {
+        "min": 24,
+        "max": 48
+      },
+      "claim": "Acuphase peaks about 36 hours after injection (range 24-48 hours).",
+      "source": "First-generation research pack (legacy/HANDOFF_AND_ARCHITECTURE.md and legacy/pk_pd_parameters_master.json)",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "status": "expected_pass"
+    },
+    {
+      "id": "zuclo_acetate_fraction_at_72h",
+      "formulation": "zuclo_acetate",
+      "regimen": {
+        "dose_mg": 100
+      },
+      "metric": "fraction_of_cmax_at_single",
+      "at_hours": 72,
+      "unit": "fraction",
+      "expected": {
+        "value": 0.33,
+        "tolerance_pct": 25
+      },
+      "claim": "Three days after an Acuphase injection the level has fallen to about one third of its peak.",
+      "source": "First-generation research pack (legacy/HANDOFF_AND_ARCHITECTURE.md and legacy/pk_pd_parameters_master.json)",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "note": "Listed in the pack but never tested by either generation of the tool. A single first-order absorption / first-order elimination curve that peaks at 36 hours cannot fall below about 74% of peak by 72 hours, whatever its constants (see docs/MODEL_AUDIT.md, finding M2).",
+      "status": "known_discrepancy",
+      "audit_ref": "M2"
+    },
+    {
+      "id": "zuclo_acetate_half_life",
+      "formulation": "zuclo_acetate",
+      "regimen": {
+        "dose_mg": 100
+      },
+      "metric": "terminal_half_life",
+      "unit": "h",
+      "expected": {
+        "value": 32,
+        "tolerance_pct": 15
+      },
+      "claim": "Acuphase apparent half-life is about 32 hours.",
+      "source": "First-generation research pack (legacy/HANDOFF_AND_ARCHITECTURE.md and legacy/pk_pd_parameters_master.json)",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "status": "expected_pass"
+    },
+    {
+      "id": "zuclo_decanoate_tmax",
+      "formulation": "zuclo_decanoate",
+      "regimen": {
+        "dose_mg": 200
+      },
+      "metric": "tmax_single",
+      "unit": "d",
+      "expected": {
+        "min": 4,
+        "max": 9
+      },
+      "claim": "Zuclopenthixol decanoate peaks 4-9 days after injection.",
+      "source": "First-generation research pack (legacy/HANDOFF_AND_ARCHITECTURE.md and legacy/pk_pd_parameters_master.json)",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "note": "O'Neill 2024 Table 1 uses 7 days.",
+      "status": "expected_pass"
+    },
+    {
+      "id": "zuclo_decanoate_half_life",
+      "formulation": "zuclo_decanoate",
+      "regimen": {
+        "dose_mg": 200
+      },
+      "metric": "terminal_half_life",
+      "unit": "d",
+      "expected": {
+        "value": 19,
+        "tolerance_pct": 15
+      },
+      "claim": "Zuclopenthixol decanoate apparent half-life is about 19 days.",
+      "source": "First-generation research pack (legacy/HANDOFF_AND_ARCHITECTURE.md and legacy/pk_pd_parameters_master.json); O'Neill JR, Taylor DM, Horowitz MA. Ther Adv Psychopharmacol 2024;14:20451253241272790. doi:10.1177/20451253241272790 (PMC11401015) Table 1",
+      "origin": "legacy_pack",
+      "verification": "O'Neill 2024 Table 1 retrieved 2026-12-21 (19 days).",
+      "status": "expected_pass"
+    },
+    {
+      "id": "zuclo_decanoate_day7_to_day14_ratio",
+      "formulation": "zuclo_decanoate",
+      "regimen": {
+        "dose_mg": 200,
+        "interval_days": 14
+      },
+      "metric": "ratio_ss",
+      "numerator_at_hours": 168,
+      "denominator_at_hours": 336,
+      "unit": "ratio",
+      "expected": {
+        "value": 2,
+        "tolerance_pct": 25
+      },
+      "claim": "On fortnightly dosing, the day-7 level is about twice the day-14 (pre-injection) level.",
+      "source": "Poulsen et al., as quoted by First-generation research pack (legacy/HANDOFF_AND_ARCHITECTURE.md and legacy/pk_pd_parameters_master.json)",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "status": "known_discrepancy",
+      "audit_ref": "M3"
+    },
+    {
+      "id": "zuclo_decanoate_day3_to_day14_ratio",
+      "formulation": "zuclo_decanoate",
+      "regimen": {
+        "dose_mg": 200,
+        "interval_days": 14
+      },
+      "metric": "ratio_ss",
+      "numerator_at_hours": 72,
+      "denominator_at_hours": 336,
+      "unit": "ratio",
+      "expected": {
+        "value": 3.2,
+        "tolerance_pct": 25
+      },
+      "claim": "On fortnightly dosing, the day-3 level is about 3.2 times the day-14 (pre-injection) level.",
+      "source": "Poulsen et al., as quoted by First-generation research pack (legacy/HANDOFF_AND_ARCHITECTURE.md and legacy/pk_pd_parameters_master.json)",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "status": "known_discrepancy",
+      "audit_ref": "M3"
+    },
+    {
+      "id": "zuclo_decanoate_cmax_600mg_weekly",
+      "formulation": "zuclo_decanoate",
+      "regimen": {
+        "dose_mg": 600,
+        "interval_days": 7
+      },
+      "metric": "cmax_ss",
+      "unit": "ng/mL",
+      "expected": {
+        "value": 45.73,
+        "tolerance_pct": 30
+      },
+      "claim": "Zuclopenthixol decanoate 600 mg weekly (United Kingdom maximum licensed dose) gives a steady-state peak of about 46 ng/mL.",
+      "source": "O'Neill JR, Taylor DM, Horowitz MA. Ther Adv Psychopharmacol 2024;14:20451253241272790. doi:10.1177/20451253241272790 (PMC11401015), Table 1",
+      "origin": "added_2026-12-21",
+      "verification": "Retrieved 2026-12-21 from the PubMed Central full text.",
+      "note": "This is itself a published model output (built from one male-only pharmacokinetic study), not a measured level. It is the paper this repository cites for its zuclopenthixol potency value, so the two should at least agree with each other.",
+      "status": "known_discrepancy",
+      "audit_ref": "M1"
+    },
+    {
+      "id": "risperidone_oral_tmax",
+      "formulation": "risperidone_oral",
+      "regimen": {
+        "dose_mg": 4
+      },
+      "metric": "tmax_single",
+      "unit": "h",
+      "expected": {
+        "min": 1,
+        "max": 3
+      },
+      "claim": "Oral risperidone active moiety peaks 1-3 hours after a dose.",
+      "source": "Static \"Model Validation Dashboard\" printed in legacy/paliplotter_final_verbatim.html",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "status": "expected_pass"
+    },
+    {
+      "id": "risperidone_oral_cmax_4mg",
+      "formulation": "risperidone_oral",
+      "regimen": {
+        "dose_mg": 4
+      },
+      "metric": "cmax_single",
+      "unit": "ng/mL",
+      "expected": {
+        "min": 34,
+        "max": 45
+      },
+      "claim": "A single 4 mg oral risperidone dose peaks at 34-45 ng/mL (active moiety).",
+      "source": "Static \"Model Validation Dashboard\" printed in legacy/paliplotter_final_verbatim.html",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "note": "Printed on the original dashboard but never computed by it.",
+      "status": "known_discrepancy",
+      "audit_ref": "M5"
+    },
+    {
+      "id": "risperidone_oral_half_life",
+      "formulation": "risperidone_oral",
+      "regimen": {
+        "dose_mg": 4
+      },
+      "metric": "terminal_half_life",
+      "unit": "h",
+      "expected": {
+        "value": 20,
+        "tolerance_pct": 15
+      },
+      "claim": "Oral risperidone active-moiety half-life is about 20 hours.",
+      "source": "Static \"Model Validation Dashboard\" printed in legacy/paliplotter_final_verbatim.html",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "status": "expected_pass"
+    },
+    {
+      "id": "risperidone_oral_trough_4mg_daily",
+      "formulation": "risperidone_oral",
+      "regimen": {
+        "dose_mg": 4,
+        "interval_days": 1
+      },
+      "metric": "ctrough_ss",
+      "unit": "ng/mL",
+      "expected": {
+        "value": 19.4,
+        "tolerance_pct": 15
+      },
+      "claim": "Oral risperidone 4 mg/day gives a steady-state trough of about 19.4 ng/mL (active moiety).",
+      "source": "Static \"Model Validation Dashboard\" printed in legacy/paliplotter_final_verbatim.html",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "status": "expected_pass"
+    },
+    {
+      "id": "pp1m_tmax",
+      "formulation": "pp1m",
+      "regimen": {
+        "dose_mg": 117
+      },
+      "metric": "tmax_single",
+      "unit": "d",
+      "expected": {
+        "value": 13,
+        "tolerance_pct": 25
+      },
+      "claim": "Paliperidone palmitate 1-monthly peaks about 13 days after a single injection.",
+      "source": "Static \"Model Validation Dashboard\" printed in legacy/paliplotter_final_verbatim.html",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "status": "known_discrepancy",
+      "audit_ref": "M4"
+    },
+    {
+      "id": "pp1m_cmax_117mg",
+      "formulation": "pp1m",
+      "regimen": {
+        "dose_mg": 117
+      },
+      "metric": "cmax_single",
+      "unit": "ng/mL",
+      "expected": {
+        "min": 20,
+        "max": 25
+      },
+      "claim": "A single 117 mg (75 mg equivalent) 1-monthly injection peaks at about 20-25 ng/mL.",
+      "source": "Static \"Model Validation Dashboard\" printed in legacy/paliplotter_final_verbatim.html",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "note": "Printed on the original dashboard but never computed by it.",
+      "status": "known_discrepancy",
+      "audit_ref": "M4"
+    },
+    {
+      "id": "pp1m_half_life",
+      "formulation": "pp1m",
+      "regimen": {
+        "dose_mg": 117
+      },
+      "metric": "terminal_half_life",
+      "unit": "d",
+      "expected": {
+        "min": 25,
+        "max": 49
+      },
+      "claim": "Paliperidone palmitate 1-monthly apparent half-life is 25-49 days.",
+      "source": "Static \"Model Validation Dashboard\" printed in legacy/paliplotter_final_verbatim.html",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "status": "known_discrepancy",
+      "audit_ref": "M4"
+    },
+    {
+      "id": "pp1m_cavg_117mg_q28d",
+      "formulation": "pp1m",
+      "regimen": {
+        "dose_mg": 117,
+        "interval_days": 28
+      },
+      "metric": "cavg_ss",
+      "unit": "ng/mL",
+      "expected": {
+        "value": 20,
+        "tolerance_pct": 20
+      },
+      "claim": "Paliperidone palmitate 117 mg (75 mg equivalent) every 4 weeks gives an average steady-state level of about 20 ng/mL.",
+      "source": "Static \"Model Validation Dashboard\" printed in legacy/paliplotter_final_verbatim.html; First-generation research pack (legacy/HANDOFF_AND_ARCHITECTURE.md and legacy/pk_pd_parameters_master.json)",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "note": "tests/verify_anchors.py checks this regimen against a 25-32 ng/mL window centred on the model's own output (28.6), not against the 20 ng/mL anchor.",
+      "status": "known_discrepancy",
+      "audit_ref": "M4"
+    },
+    {
+      "id": "pp3m_tmax",
+      "formulation": "pp3m",
+      "regimen": {
+        "dose_mg": 410
+      },
+      "metric": "tmax_single",
+      "unit": "d",
+      "expected": {
+        "min": 23,
+        "max": 34
+      },
+      "claim": "Paliperidone palmitate 3-monthly peaks 23-34 days after a single injection.",
+      "source": "Static \"Model Validation Dashboard\" printed in legacy/paliplotter_final_verbatim.html",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "status": "known_discrepancy",
+      "audit_ref": "M4"
+    },
+    {
+      "id": "pp3m_cmax_410mg",
+      "formulation": "pp3m",
+      "regimen": {
+        "dose_mg": 410
+      },
+      "metric": "cmax_single",
+      "unit": "ng/mL",
+      "expected": {
+        "value": 25,
+        "tolerance_pct": 25
+      },
+      "claim": "A single 410 mg (263 mg equivalent) 3-monthly injection peaks at about 25 ng/mL.",
+      "source": "Static \"Model Validation Dashboard\" printed in legacy/paliplotter_final_verbatim.html",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "status": "expected_pass"
+    },
+    {
+      "id": "pp3m_half_life",
+      "formulation": "pp3m",
+      "regimen": {
+        "dose_mg": 410
+      },
+      "metric": "terminal_half_life",
+      "unit": "d",
+      "expected": {
+        "min": 84,
+        "max": 139
+      },
+      "claim": "Paliperidone palmitate 3-monthly apparent half-life is 84-139 days.",
+      "source": "Static \"Model Validation Dashboard\" printed in legacy/paliplotter_final_verbatim.html",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "status": "expected_pass"
+    },
+    {
+      "id": "pp6m_tmax",
+      "formulation": "pp6m",
+      "regimen": {
+        "dose_mg": 1092
+      },
+      "metric": "tmax_single",
+      "unit": "d",
+      "expected": {
+        "min": 33,
+        "max": 35
+      },
+      "claim": "Paliperidone palmitate 6-monthly peaks about 33-35 days after a single injection.",
+      "source": "Static \"Model Validation Dashboard\" printed in legacy/paliplotter_final_verbatim.html",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "status": "known_discrepancy",
+      "audit_ref": "M4"
+    },
+    {
+      "id": "pp6m_cmax_1092mg",
+      "formulation": "pp6m",
+      "regimen": {
+        "dose_mg": 1092
+      },
+      "metric": "cmax_single",
+      "unit": "ng/mL",
+      "expected": {
+        "min": 103,
+        "max": 110
+      },
+      "claim": "A single 1092 mg (700 mg equivalent) 6-monthly injection peaks at about 103-110 ng/mL.",
+      "source": "Static \"Model Validation Dashboard\" printed in legacy/paliplotter_final_verbatim.html",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "note": "The original dashboard itself labels this figure \"(estimated)\" — a model-informed guess, not an observation.",
+      "status": "known_discrepancy",
+      "audit_ref": "M4"
+    },
+    {
+      "id": "pp6m_half_life",
+      "formulation": "pp6m",
+      "regimen": {
+        "dose_mg": 1092
+      },
+      "metric": "terminal_half_life",
+      "unit": "d",
+      "expected": {
+        "min": 148,
+        "max": 159
+      },
+      "claim": "Paliperidone palmitate 6-monthly apparent half-life is 148-159 days.",
+      "source": "Static \"Model Validation Dashboard\" printed in legacy/paliplotter_final_verbatim.html",
+      "origin": "legacy_pack",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "status": "expected_pass"
+    },
+    {
+      "id": "haloperidol_oral_d2_4mg_daily",
+      "formulation": "haloperidol_oral",
+      "regimen": {
+        "dose_mg": 4,
+        "interval_days": 1
+      },
+      "metric": "functional_d2_at_cavg_ss",
+      "unit": "%",
+      "expected": {
+        "min": 70,
+        "max": 82,
+        "range_slack_pct": 0
+      },
+      "claim": "Oral haloperidol 4 mg/day occupies roughly 70-82% of striatal D2 receptors at steady state.",
+      "source": "tests/verify_anchors.py, test 9 (\"Kapur PET ~75%\")",
+      "origin": "repo_python_test",
+      "verification": "Carried over as written. Not yet checked against the primary source.",
+      "note": "Window chosen by the agent that wrote the Python test; no citation given there.",
+      "status": "expected_pass"
+    },
+    {
+      "id": "haloperidol_decanoate_cmax_300mg_q28d",
+      "formulation": "haloperidol_decanoate",
+      "regimen": {
+        "dose_mg": 300,
+        "interval_days": 28
+      },
+      "metric": "cmax_ss",
+      "unit": "ng/mL",
+      "expected": {
+        "value": 9.65,
+        "tolerance_pct": 30
+      },
+      "claim": "Haloperidol decanoate 300 mg every 4 weeks gives a steady-state peak of about 9.7 ng/mL.",
+      "source": "O'Neill JR, Taylor DM, Horowitz MA. Ther Adv Psychopharmacol 2024;14:20451253241272790. doi:10.1177/20451253241272790 (PMC11401015), Table 1",
+      "origin": "added_2026-12-21",
+      "verification": "Retrieved 2026-12-21 from the PubMed Central full text.",
+      "note": "A published model output, not a measured level.",
+      "status": "known_discrepancy",
+      "audit_ref": "M6"
+    },
+    {
+      "id": "quetiapine_d2_peak_427mg_daily",
+      "formulation": "quetiapine_ir",
+      "regimen": {
+        "dose_mg": 427,
+        "interval_days": 1
+      },
+      "metric": "functional_d2_ss_at",
+      "at_hours": 2,
+      "unit": "%",
+      "expected": {
+        "min": 52,
+        "max": 72,
+        "range_slack_pct": 0
+      },
+      "claim": "Quetiapine about 427 mg once daily occupies 62% (SD 10) of striatal D2 receptors 2 hours after the dose (measured by PET in 14 first-episode patients).",
+      "source": "Tauscher-Wisniewski S, Kapur S, et al. J Clin Psychiatry 2002;63(11):992-7. doi:10.4088/jcp.v63n1106",
+      "origin": "added_2026-12-21",
+      "verification": "Abstract retrieved from PubMed 2026-12-21 (PMID 12444812). Full text not opened; individual plasma levels not seen.",
+      "note": "Window is the reported mean plus or minus one standard deviation. A measured occupancy, unlike most anchors in this file.",
+      "status": "known_discrepancy",
+      "audit_ref": "M8"
+    },
+    {
+      "id": "quetiapine_d2_trough_427mg_daily",
+      "formulation": "quetiapine_ir",
+      "regimen": {
+        "dose_mg": 427,
+        "interval_days": 1
+      },
+      "metric": "functional_d2_ss_at",
+      "at_hours": 20,
+      "unit": "%",
+      "expected": {
+        "min": 6,
+        "max": 22,
+        "range_slack_pct": 0
+      },
+      "claim": "The same patients had 14% (SD 8) occupancy about 20 hours after the dose.",
+      "source": "Tauscher-Wisniewski S, Kapur S, et al. J Clin Psychiatry 2002;63(11):992-7. doi:10.4088/jcp.v63n1106",
+      "origin": "added_2026-12-21",
+      "verification": "Abstract retrieved from PubMed 2026-12-21 (PMID 12444812). Full text not opened; individual plasma levels not seen.",
+      "note": "Window is the reported mean plus or minus one standard deviation.",
+      "status": "known_discrepancy",
+      "audit_ref": "M8"
+    }
+  ]
+}
