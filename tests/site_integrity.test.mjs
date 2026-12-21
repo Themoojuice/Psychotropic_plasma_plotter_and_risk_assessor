@@ -74,9 +74,20 @@ test('the golden captures were taken from exactly those archived files', () => {
 });
 
 test('the live app does not depend on anything in legacy/, tests/, tools/ or docs/', () => {
+    // Looks for real references — something the browser would try to load — not mere mentions.
+    // Naming one of those paths in a comment or a message to a developer is fine and expected.
+    const DEV_ONLY = '(?:legacy|tests|tools|docs)';
+    const patterns = [
+        new RegExp(`\\bfrom\\s+['"\`]\\.{0,2}/?${DEV_ONLY}/`),
+        new RegExp(`\\bimport\\s*\\(\\s*['"\`]\\.{0,2}/?${DEV_ONLY}/`),
+        new RegExp(`\\b(?:fetch|importScripts|open|XMLHttpRequest)\\s*\\(\\s*['"\`]\\.{0,2}/?${DEV_ONLY}/`),
+        new RegExp(`\\b(?:src|href|action)\\s*=\\s*["']\\.{0,2}/?${DEV_ONLY}/`, 'i')
+    ];
     const offenders = [];
     for (const file of [...RUNTIME_FILES, 'sw.js']) {
-        if (/["'`(]\.{0,2}\/?(?:legacy|tests|tools|docs)\//.test(read(file))) offenders.push(file);
+        read(file).split('\n').forEach((line, i) => {
+            if (patterns.some(p => p.test(line))) offenders.push(`${file}:${i + 1}: ${line.trim().slice(0, 100)}`);
+        });
     }
     assert.deepEqual(offenders, []);
 });

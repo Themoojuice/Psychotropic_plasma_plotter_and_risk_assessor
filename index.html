@@ -35,14 +35,28 @@
     <section id="tab-reference" class="hidden"></section>
 </main>
 
+<footer id="diagnostics" style="max-width:1600px;margin:0 auto;padding:0 12px 24px"></footer>
+
 <script type="module">
 import { mountPlotter } from './modules/plotter/plotter_ui.mjs';
 import { mountMSE } from './modules/mse/mse_ui.mjs';
 import { mountReference } from './modules/reference/reference_ui.mjs';
+import { mountDiagnostics } from './modules/diagnostics/diagnostics_ui.mjs';
+import { installGlobalHandlers, recordIncident, setStateProvider, SEVERITY, CODE } from './engine/incident_log.mjs';
+
+// Installed first, so anything that fails during boot is recorded rather than lost.
+installGlobalHandlers();
 
 async function loadJSON(path) {
     const res = await fetch(path);
-    if (!res.ok) throw new Error(`Failed to load ${path}`);
+    if (!res.ok) {
+        recordIncident({
+            severity: SEVERITY.ERROR, code: CODE.DATA_LOAD_FAILED,
+            message: `Failed to load ${path} (HTTP ${res.status})`,
+            context: { path, status: res.status }
+        });
+        throw new Error(`Failed to load ${path}`);
+    }
     return res.json();
 }
 
@@ -56,6 +70,10 @@ async function boot() {
     const plotterApi = mountPlotter(document.getElementById('tab-plotter'), pkLib);
     mountMSE(document.getElementById('tab-mse'), mseSchema);
     mountReference(document.getElementById('tab-reference'), secRef);
+    mountDiagnostics(document.getElementById('diagnostics'));
+
+    // Lets a diagnostic report carry the regimen that produced the problem, so it can be replayed.
+    setStateProvider(() => plotterApi.getState());
 
     // Tab routing
     const tabs = document.querySelectorAll('[data-tab]');
@@ -81,13 +99,24 @@ async function boot() {
     });
 
     // Offline service worker
+    // Offline service worker. A failure here means the app will not work on a ward computer that
+    // loses its connection, which is one of the main reasons it exists — so it is recorded, not swallowed.
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js').catch(err => {
+            recordIncident({
+                severity: SEVERITY.DEGRADED, code: CODE.OFFLINE_CACHE_FAILED,
+                message: 'Service worker registration failed: the app will not work offline',
+                error: err
+            });
+        });
     }
 }
 
 boot().catch(err => {
+    recordIncident({ severity: SEVERITY.ERROR, code: CODE.BOOT_FAILED, message: `Boot failed: ${err.message}`, error: err });
     document.getElementById('tab-plotter').innerHTML = `<div class="card"><strong>Load error:</strong> ${err.message}. Serve over HTTP/HTTPS (e.g. GitHub Pages or <code>python3 -m http.server</code>) so ES modules &amp; JSON fetch cleanly.</div>`;
+    // The diagnostics panel does not depend on the data files, so it can still report the failure.
+    try { mountDiagnostics(document.getElementById('diagnostics')); } catch { /* nothing further to offer */ }
 });
 </script>
 </body>
