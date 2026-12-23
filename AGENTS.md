@@ -34,7 +34,16 @@ Every PR adding a drug formulation, modifying an equation, or touching `data/` M
 3. **Say where every pharmacological figure came from.** In docs, commit messages, anchors and the library, mark a figure as *computed* (a test here reproduces it), *retrieved* (you read it in the cited source — give the date), or *recalled* (from memory or model knowledge — unverified). Do not present a recalled figure as sourced, and do not invent an author list: copy it from the paper.
 4. **`legacy/` is frozen.** Never edit it. Never copy its risk-alert code into the live app (section 1). `docs/LEGACY_MAP.md` records what was kept, changed, retired or dropped, and why.
 
-## 6. Where Things Go
+## 6. Incident Reports From Real Use
+The app records its own failures (`engine/incident_log.mjs`) and the person using it can export a diagnostic report or open a prefilled issue. When one arrives:
+1. **Reproduce it as a failing test before changing anything.** The report carries a scenario in the shape `tests/helpers/lock_scenarios.mjs` uses. If you cannot reproduce it, ask — do not guess at a fix.
+2. **`suspect` outranks `error`.** A `suspect` incident means a clinician may have read a wrong number off a chart that looked normal. A crash is obvious; a wrong number is not.
+3. **Keep the test.** A fix without one lets the same bug return on the next refactor.
+4. **Ask whether the invariant was missing**, not just whether the bug was. Often the better fix adds a check to `checkSimulation()` so the whole class is caught next time.
+5. **Never let the log record typed text.** No mental state examination field values, no session names, not even truncated. Record the kind of failure and the size of the data. `tests/incident_log.test.mjs` fails if `modules/mse/mse_ui.mjs` passes any context key outside `key`, `bytes`, `target`, `characters`; extend that test rather than working around it.
+6. **Nothing is ever transmitted automatically.** The export is always the person's decision — see [`docs/INCIDENT_FEEDBACK_LOOP.md`](docs/INCIDENT_FEEDBACK_LOOP.md).
+
+## 7. Where Things Go
 | You are adding… | It goes in… |
 |---|---|
 | A drug constant, potency value, reference range, citation | `data/pk_pd_library.json` only |
@@ -44,12 +53,13 @@ Every PR adding a drug formulation, modifying an equation, or touching `data/` M
 | A test | `tests/*.test.mjs` (run by `node --test`) |
 | A maintenance script | `tools/` |
 | A known model problem | `docs/MODEL_AUDIT.md` |
+| Reporting of a new run-time failure | a code in `CODE` plus a `recordIncident` call at the failure site |
 | A change to a number | `docs/MODEL_CHANGELOG.md` |
 | Planned work | `docs/ROADMAP.md` |
 
 Nothing the browser loads may reference `legacy/`, `tests/`, `tools/` or `docs/`; they are not published. Full map: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-## 7. Working Alongside Other Agents and People
+## 8. Working Alongside Other Agents and People
 1. **Read first:** this file, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, and the findings in `docs/MODEL_AUDIT.md` that touch your task.
 2. **One work package, one branch, one pull request.** Name the branch `wp-NN/short-description`. Claim the work package by setting its Owner and Status in `docs/ROADMAP.md` in your first commit, so two agents do not do the same thing.
 3. **Do not push to `main` directly.** `main` deploys to the live site on every push. Open a pull request; the Tests workflow must be green; the project owner merges.

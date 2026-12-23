@@ -17,7 +17,10 @@ Offline-capable, zero-CDN clinical psychopharmacology workbench and ward utility
    - **Transparent Equation & Citation Inspector:** Inspect every active equation, adjusted $K_e$, and DOI/PMCID inline.
 2. **Interactive MSE Handover Scribe (`modules/mse/`)**
    - Neurobiologically informed definitions, dedicated EPSE/Movement Disorders and Catatonia subsections, conditional SI/HI documentation drawers, restored named localStorage session slots, and one-click Narrative + Bulleted handover copy.
-3. **Secondary Psychosis & Catatonia Reference (`modules/reference/`)**
+3. **Diagnostics & problem reporting (`modules/diagnostics/`)**
+   - The app records its own failures locally and opens the panel by itself when a number on screen may be wrong — a dose silently dropped because its formulation is unknown, a value that is not a number, an occupancy outside 0–100%.
+   - One click to copy, download, or raise a prefilled GitHub issue carrying a ready-to-run reproduction scenario. Nothing is ever sent anywhere automatically, and no typed text ever enters the log. See [`docs/INCIDENT_FEEDBACK_LOOP.md`](docs/INCIDENT_FEEDBACK_LOOP.md).
+4. **Secondary Psychosis & Catatonia Reference (`modules/reference/`)**
    - Searchable, non-scoring epidemiological lookup (hallucination modality ORs/RRs, catatonia setting/age/motor stratification, and Lisbon / anti-NMDAR relapse cohorts).
 
 ## Status of the model — read before relying on a number
@@ -37,7 +40,7 @@ The pharmacokinetic model currently meets **15 of 30** published anchors. Known 
 | `modules/` | One interface per tab: plotter, mental state examination scribe, literature reference |
 | `tests/` | Tests that run the real engine, the published anchors, and golden outputs |
 | `tools/` | Maintenance scripts |
-| `docs/` | Architecture, roadmap, model audit, model changelog, legacy map |
+| `docs/` | Architecture, roadmap, model audit, model changelog, legacy map, incident feedback loop |
 | `legacy/` | The three first-generation tools and their research pack, frozen for reference (not published) |
 
 Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Contributors and AI agents: [`AGENTS.md`](AGENTS.md) is binding.

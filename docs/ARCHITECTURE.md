@@ -29,11 +29,13 @@ engine/                    RUNTIME MATHS — no page access, no constants of its
   pk_solver.mjs              Concentration after a dose; clearance scaling; time grid; cumulative dose
   d2_occupancy.mjs           Competitive receptor occupancy; variability band; rate of occupancy change; full simulation
   chart_canvas.mjs           Canvas chart drawing (the one engine file that touches the page)
+  incident_log.mjs           Records what went wrong; checks simulation invariants; builds the diagnostic report
 
 modules/                   RUNTIME INTERFACE — one folder per tab
   plotter/plotter_ui.mjs     Plasma level, occupancy and rate-of-change workbench
   mse/mse_ui.mjs             Mental state examination handover scribe
   reference/reference_ui.mjs Secondary psychosis and catatonia literature lookup
+  diagnostics/diagnostics_ui.mjs  Problem log and report export (sits in the page shell, not a tab)
 
 legacy/                    FROZEN — the five first-generation files, byte-for-byte (see legacy/README.md)
 
@@ -44,6 +46,7 @@ tests/                     Run with:  node --test      (no install needed)
   anchors.test.mjs           The model against published figures (known misses are listed, not hidden)
   library_integrity.test.mjs The data file is complete and well formed
   site_integrity.test.mjs    Offline cache list, no network loads, archived files untouched
+  incident_log.test.mjs      The problem log: bounded, never throws, never records typed text
   anchors/validation_anchors.json   The published figures, with source and whether it was checked
   golden/legacy/*.json       What the three first-generation tools plotted (captured once)
   golden/current/regression_lock.json  Fingerprint of current output and constants
@@ -63,6 +66,7 @@ docs/
   MODEL_CHANGELOG.md         Every change to a number, and why
   LEGACY_MAP.md              First-generation features: kept, changed, dropped, undecided
   ANCHOR_REPORT.md           Generated: model versus every anchor
+  INCIDENT_FEEDBACK_LOOP.md  How a problem on a ward computer becomes a fix
 
 AGENTS.md                  Binding rules for every AI agent and human contributor
 GEMINI.md, CLAUDE.md       One-line pointers to AGENTS.md
@@ -106,6 +110,7 @@ milligrams (the salt factor converts to active drug); concentration in ng/mL.
 | `anchors` | The model drifting away from published figures, or a known problem quietly disappearing | A new miss: fix the model or record it as a known discrepancy with an audit finding. A known miss now passing: flip its status and close the finding. Never widen a window. |
 | `library_integrity` | A malformed or incomplete entry in the data file | Fix the entry. |
 | `site_integrity` | A file missing from the offline cache; a network load; an edited archive file | Add the file to `sw.js`; remove the network load; restore the archive file. |
+| `incident_log` | A problem log that throws, grows without bound, or starts recording text a clinician typed | Fix it. The log must never become a reason the app fails or a place patient information ends up. |
 
 Two of these are deliberately strict in opposite directions. The regression lock says *nothing moved*.
 The anchors say *whether what we have is right*. A change that fixes a model problem will trip the
@@ -157,6 +162,24 @@ copies only the runtime files into `_site/`, and that folder is deployed to GitH
 Markdown files are not published — the archived Vanguard contains exactly the diagnostic and
 directive output that `AGENTS.md` section 1 forbids, and it should not be reachable from the live site.
 `.github/workflows/tests.yml` runs the tests on every other branch and on pull requests.
+
+## When something goes wrong at the bedside
+
+The app reports its own failures. `engine/incident_log.mjs` records them in the browser; the panel in
+the page footer exports them. Nothing is ever sent anywhere on its own.
+
+Three severities, and the middle one is the point of the whole thing:
+
+| Severity | Means | Example |
+|---|---|---|
+| `error` | Something failed outright and the person saw it fail | A data file would not load |
+| `suspect` | Output violated an invariant, so a number on screen may be wrong, and it looked normal | Functional blockade came back as `NaN` and still drew as a line |
+| `degraded` | Working, but not as intended | A dose was dropped because its formulation is not in the library, so a drug is missing from the chart |
+
+A `suspect` incident opens the panel by itself. The others wait to be looked for.
+
+The full path from a problem to a fix, and why there is a deliberate human step in it, is in
+[`INCIDENT_FEEDBACK_LOOP.md`](INCIDENT_FEEDBACK_LOOP.md).
 
 ## Known architectural debts
 

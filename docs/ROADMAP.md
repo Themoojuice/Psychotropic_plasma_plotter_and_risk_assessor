@@ -19,10 +19,11 @@ Findings referred to (M1, U1, …) are in [`MODEL_AUDIT.md`](MODEL_AUDIT.md).
 | 09 | More agents | Long-acting risperidone, oral paliperidone, intramuscular haloperidol, chlorpromazine | Medium each | open | — |
 | 10 | Saved scenarios | A refresh loses the regimen | Small | open | — |
 | 11 | Data model: molecule and formulation levels | Stops one molecule having several clearances, by construction | Medium | open | — |
+| 12 | Incident log and diagnostic reports | A problem on a ward computer currently leaves no trace; this is how the app tells you what went wrong | Small | **done 22 Dec 2026** | Claude |
 
-Suggested order: 01 and 04 first (small, and each removes a way the tool can actively mislead), then
-08 in parallel (it constrains what 07 may restore), then 02 and 03 (they need the primary papers),
-then the rest.
+Suggested order: 12 first (done — everything after it is easier to debug once the app reports its own
+failures), then 01 and 04 (small, and each removes a way the tool can actively mislead), then 08 in
+parallel (it constrains what 07 may restore), then 02 and 03 (they need the primary papers), then the rest.
 
 ---
 
@@ -104,3 +105,31 @@ Save and reload regimens in the browser, export and import as a file. No patient
 ## WP-11 Data model: molecule and formulation levels
 
 Split `data/pk_pd_library.json` into a molecule level (clearance, volume, potency, mechanism, covariate sensitivity, reference range) and a formulation level (absorption, bioavailability, salt factor, route, defaults). Move the constants now written inside `engine/` (food 1.25, age 0.77, fallback variability and intrinsic activity) into the data file. Must be a pure refactor: the regression lock may not move.
+
+## WP-12 Incident log and diagnostic reports — done 22 December 2026
+
+**Why.** Until now a problem on a ward computer left no trace. Worse, the dangerous failures were the
+quiet ones: `runFullSimulation` dropped any dose whose formulation it did not recognise and drew a
+chart that looked perfectly normal while missing one of the patient's drugs, and a value that was not
+a number would still render as a line.
+
+**Delivered.**
+- `engine/incident_log.mjs` — a bounded log in the browser, three severities, repeats counted rather
+  than stored, never throws, never records typed text.
+- Invariant checks on every completed simulation (finite, occupancy within 0–100, series aligned,
+  functional blockade not above total occupancy).
+- Silent failures made visible: dropped doses, a regimen where every dose was unusable (which used to
+  throw a `TypeError` and blank the page), failed data loads, failed offline caching, failed chart
+  rendering, and the two swallowed `catch {}` blocks in the handover scribe.
+- `modules/diagnostics/diagnostics_ui.mjs` — a panel in the page shell that opens itself when a
+  number on screen may be wrong, and exports a report by copy, download or prefilled GitHub issue.
+- 26 tests in `tests/incident_log.test.mjs`, including one that fails if the handover scribe ever
+  starts passing typed text to the log, and one that fails if any shipped preset records an incident.
+
+**Still open, as follow-ups rather than blockers:**
+- The loop has a human step (the person chooses to export). That is deliberate — see
+  `docs/INCIDENT_FEEDBACK_LOOP.md` — but a one-click "report this" prompt when a `suspect` incident
+  fires has not been built.
+- `engine/chart_canvas.mjs` is not instrumented beyond the render guard in the plotter.
+- The reference and handover tabs have no reproduction state, so a report raised there carries the
+  plotter's regimen or nothing.

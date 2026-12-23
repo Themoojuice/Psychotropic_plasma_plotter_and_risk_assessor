@@ -1,3 +1,4 @@
+import { recordIncident, SEVERITY, CODE } from '../../engine/incident_log.mjs';
 // Module 2: Neurobiologically Informed MSE Documentation Scribe
 // Merges MSE_Tool_Feb26 (EPSE/Catatonia/SI/HI drawers + definitions) with named
 // localStorage session management restored from Drive 'Mse tool final'.
@@ -348,7 +349,17 @@ export function mountMSE(container, schema) {
                 const old = q(btnId).textContent;
                 q(btnId).textContent = 'Copied!';
                 setTimeout(() => { q(btnId).textContent = old; }, 1500);
-            } catch {}
+            } catch (err) {
+                // The person pressed copy and believes the handover is on their clipboard. Tell them
+                // it is not. Record the failure WITHOUT the text: it is clinical free text.
+                q(btnId).textContent = 'Copy failed — select the text manually';
+                setTimeout(() => { q(btnId).textContent = 'Copy'; }, 3000);
+                recordIncident({
+                    severity: SEVERITY.DEGRADED, code: CODE.CLIPBOARD_FAILED,
+                    message: 'Clipboard write was refused by the browser', error: err,
+                    context: { target: btnId, characters: q(srcId).textContent.length }
+                });
+            }
         });
     };
     wireCopy('#copy-narrative', '#mse-out-narr');
@@ -359,5 +370,13 @@ export function mountMSE(container, schema) {
     try {
         const saved = JSON.parse(localStorage.getItem(AUTOSAVE_KEY) || 'null');
         if (saved) applyData(saved);
-    } catch {}
+    } catch (err) {
+        // Autosaved work could not be restored. Record the failure and its size only — never the
+        // content, which is clinical free text (see the privacy rule in engine/incident_log.mjs).
+        recordIncident({
+            severity: SEVERITY.DEGRADED, code: CODE.LOCAL_LOAD_FAILED,
+            message: 'Autosaved examination could not be restored', error: err,
+            context: { key: 'autosave', bytes: (localStorage.getItem(AUTOSAVE_KEY) || '').length }
+        });
+    }
 }
