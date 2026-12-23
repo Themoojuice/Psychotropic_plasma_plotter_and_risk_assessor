@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Validated Risperidone &amp; Paliperidone PK Simulator (Polished)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        #error-message {
+            transition: opacity 0.5s ease-in-out;
+        }
+        .toggle-checkbox:checked {
+            transform: translateX(1rem);
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #4338ca; /* indigo-700 */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+<div class="container mx-auto p-4 md:p-8">
+
+    <header class="text-center mb-8">
+        <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Validated Risperidone &amp; Paliperidone PK Simulator</h1>
+        <p class="text-md text-gray-600 mt-2">Modeling based on the latest synthesized pharmacokinetic parameter analysis. Corrected for timeline-scaling artifacts.</p>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Controls Column -->
+        <div class="lg:col-span-1 bg-white p-6 rounded-lg shadow-lg h-fit">
+
+            <!-- Clinical Scenarios Section -->
+            <h2 class="text-2xl font-semibold mb-4 border-b pb-3">Clinical Scenarios</h2>
+            <div class="space-y-3">
+                <p class="text-sm text-gray-600">Select a common dosing regimen to auto-populate the chart.</p>
+                <button id="preset-pp1m-init" class="w-full bg-teal-600 text-white font-bold py-2 px-4 rounded-md hover:bg-teal-700 transition-colors">PP1M (Sustenna) Initiation</button>
+                <button id="preset-pp3m-switch" class="w-full bg-sky-600 text-white font-bold py-2 px-4 rounded-md hover:bg-sky-700 transition-colors">Switch to PP3M (Trinza)</button>
+                <button id="preset-pp6m-switch" class="w-full bg-purple-600 text-white font-bold py-2 px-4 rounded-md hover:bg-purple-700 transition-colors">Switch to PP6M (Hafyera)</button>
+            </div>
+
+            <!-- Manual Dose Addition Section -->
+            <h2 class="text-2xl font-semibold mb-6 border-b pb-3 mt-8">Add a Single Dose</h2>
+            <div class="space-y-4">
+                <div>
+                    <label for="formulation-type" class="block text-sm font-medium text-gray-700 mb-1">Formulation</label>
+                    <select id="formulation-type" class="w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="oralRisperidone">Oral Risperidone</option>
+                        <option value="pp1m">PP1M (Sustenna) - e.g., 75mg eq. (117mg Vial)</option>
+                        <option value="pp3m">PP3M (Trinza) - e.g., 263mg eq. (410mg Vial)</option>
+                        <option value="pp6m">PP6M (Hafyera) - e.g., 700mg eq. (1092mg Vial)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="dose-mg" class="block text-sm font-medium text-gray-700 mb-1">Dosage (mg)</label>
+                    <input type="number" id="dose-mg" value="4" class="w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Administration Date</label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="dose-day" placeholder="DD" class="w-1/3 p-2 border border-gray-300 rounded-md shadow-sm text-center focus:ring-indigo-500 focus:border-indigo-500">
+                        <input type="number" id="dose-month" placeholder="MM" class="w-1/3 p-2 border border-gray-300 rounded-md shadow-sm text-center focus:ring-indigo-500 focus:border-indigo-500">
+                        <input type="number" id="dose-year" placeholder="YYYY" class="w-1/3 p-2 border border-gray-300 rounded-md shadow-sm text-center focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                </div>
+                <button id="add-dose-btn" class="w-full bg-indigo-600 text-white font-bold py-3 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-300">
+                    Add Manual Dose
+                </button>
+                <div id="error-message" class="text-red-600 text-sm mt-2 text-center opacity-0 h-4"></div>
+            </div>
+
+            <!-- Dosing Regimen List -->
+            <div class="mt-8">
+                <div class="flex justify-between items-center mb-4 border-b pb-2">
+                    <h3 class="text-xl font-semibold">Dosing History</h3>
+                    <button id="clear-doses-btn" class="text-sm text-red-500 hover:text-red-700 font-semibold">Clear All</button>
+                </div>
+                <div id="dose-list" class="space-y-3 max-h-60 overflow-y-auto pr-2">
+                    <p class="text-gray-500 text-center py-4" id="no-doses-msg">No doses added yet.</p>
+                </div>
+            </div>
+
+            <!-- Display Options Section -->
+            <div class="mt-8 border-t pt-6">
+                <h3 class="text-xl font-semibold mb-4">Display Options</h3>
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="block text-sm font-medium text-gray-700">Therapeutic Range (20-60 ng/mL)</span>
+                        <div class="relative inline-block w-10 mr-2 align-middle select-none">
+                            <input type="checkbox" name="toggle" id="toggle-therapeutic-range" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer transition-transform duration-200 ease-in-out" checked/>
+                            <label for="toggle-therapeutic-range" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-2">
+                        <label for="x-axis-weeks" class="text-sm font-medium text-gray-900">Timeframe</label>
+                        <div class="flex items-center">
+                             <input type="number" id="x-axis-weeks" value="52" class="w-16 mx-2 p-1 border border-gray-300 rounded-md shadow-sm text-center focus:ring-indigo-500 focus:border-indigo-500">
+                             <span class="text-sm font-medium">weeks</span>
+                             <button id="update-timeframe-btn" class="ml-3 bg-gray-600 text-white font-bold py-1 px-3 rounded-md hover:bg-gray-700 text-xs transition-colors duration-300">Update</button>
+                        </div>
+                    </div>
+                    <div class="text-xs text-gray-500 italic mt-2">
+                        Note: Toxicity Alert Level (&gt;120 ng/mL) appears automatically if concentrations exceed 100 ng/mL.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart Column -->
+        <div class="lg:col-span-2 bg-white p-6 rounded-lg shadow-lg">
+            <div class="relative h-[600px] md:h-[700px]">
+                <canvas id="pkChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Model Validation Dashboard -->
+    <div class="mt-12 bg-white p-6 rounded-lg shadow-lg">
+        <h2 class="text-2xl font-semibold mb-6 border-b pb-3 text-center">Model Validation Dashboard</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-sm">
+            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <h3 class="font-bold text-lg mb-2 text-gray-800">Oral Risperidone</h3>
+                <ul class="space-y-2 text-gray-700">
+                    <li><strong>Tmax (single dose):</strong> 1 - 3 hours</li>
+                    <li><strong>Cmax (4mg single dose):</strong> 34 - 45 ng/mL</li>
+                    <li><strong>t½ (half-life):</strong> ~20 hours</li>
+                    <li class="pt-2 border-t mt-2"><strong>SS Anchor:</strong> 4mg/day ≈ 19.4 ng/mL (Cmin,ss)</li>
+                </ul>
+            </div>
+            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <h3 class="font-bold text-lg mb-2 text-teal-700">PP1M (Sustenna)</h3>
+                <ul class="space-y-2 text-gray-700">
+                    <li><strong>Tmax (single dose):</strong> ~13 days</li>
+                    <li><strong>Cmax (117mg single dose):</strong> ~20 - 25 ng/mL</li>
+                    <li><strong>Apparent t½:</strong> 25 - 49 days</li>
+                    <li class="pt-2 border-t mt-2"><strong>SS Anchor:</strong> 117mg/month ≈ 20 ng/mL (Cavg,ss)</li>
+                </ul>
+            </div>
+            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <h3 class="font-bold text-lg mb-2 text-sky-700">PP3M (Trinza)</h3>
+                 <ul class="space-y-2 text-gray-700">
+                    <li><strong>Tmax (single dose):</strong> 23 - 34 days</li>
+                    <li><strong>Cmax (410mg single dose):</strong> ~25 ng/mL</li>
+                    <li><strong>Apparent t½:</strong> 84 - 139 days</li>
+                    <li class="pt-2 border-t mt-2"><strong>Note:</strong> Apparent t½ from PopPK models is longer than single-dose studies suggest.</li>
+                </ul>
+            </div>
+            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <h3 class="font-bold text-lg mb-2 text-purple-700">PP6M (Hafyera)</h3>
+                <ul class="space-y-2 text-gray-700">
+                    <li><strong>Tmax (single dose):</strong> ~33 - 35 days</li>
+                    <li><strong>Cmax (1092mg single dose):</strong> ~103 - 110 ng/mL <span class="text-xs italic">(estimated)</span></li>
+                    <li><strong>Apparent t½:</strong> 148 - 159 days</li>
+                    <li class="pt-2 border-t mt-2"><strong>Note:</strong> Cmax is a model-informed estimate based on comparative data with PP3M.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center mt-8 text-xs text-gray-500">
+        <p>Model based on PopPK parameters from Samtani et al. (2009) for PP1M, Magnusson et al. (2017) for PP3M, T'jollyn et al. (2024) for PP6M and disposition parameters, and consensus literature for others. For educational and illustrative purposes only. Not a substitute for clinical judgment.</p>
+    </footer>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    const FORMULATION_PROFILES = {
+        oralRisperidone: {
+            label: 'Oral Risperidone', Vd: 105, CL: 3.64, F: 0.70, ka: 1.7,
+        },
+        pp1m: {
+            label: 'PP1M (Sustenna)', Vd: 1960, CL: 3.90, F: 1.0, fast_fraction: 0.20, ka_fast: 0.0288, ka_slow: 0.00144,
+        },
+        pp3m: {
+            label: 'PP3M (Trinza)', Vd: 1960, CL: 3.90, F: 1.0, fast_fraction: 0.209, ka_fast: 0.004125, ka_slow: 0.000262,
+        },
+        pp6m: {
+            label: 'PP6M (Hafyera)', Vd: 1960, CL: 3.90, F: 1.0, fast_fraction: 0.25, ka_fast: 0.001925, ka_slow: 0.000192,
+        }
+    };
+
+    Object.values(FORMULATION_PROFILES).forEach(p => p.Ke = p.CL / p.Vd);
+    const DOSE_CONVERSION_FACTORS = { oralRisperidone: 1, pp1m: 1.56, pp3m: 1.56, pp6m: 1.56 };
+    const PLOT_POINTS = 500;
+    const DOSE_COLORS = ['#3498db', '#e74c3c', '#9b59b6', '#2ecc71', '#f1c40f', '#1abc9c', '#e67e22', '#34495e'];
+    const CLINICAL_RANGES = {
+        'therapeutic': { min: 20, max: 60, label: 'Therapeutic Range', color: 'rgba(75, 192, 192, 0.1)', borderColor: 'rgba(75, 192, 192, 0.4)' },
+        'toxicity': { min: 120, max: null, label: 'Toxicity Alert Level', color: 'rgba(255, 99, 132, 0.15)', borderColor: 'rgba(255, 99, 132, 0.5)' }
+    };
+
+    let doses = [];
+    let chart;
+    let errorTimeout;
+
+    const formulationTypeEl = document.getElementById('formulation-type');
+    const doseMgEl = document.getElementById('dose-mg');
+    const doseDayEl = document.getElementById('dose-day');
+    const doseMonthEl = document.getElementById('dose-month');
+    const doseYearEl = document.getElementById('dose-year');
+    const addDoseBtn = document.getElementById('add-dose-btn');
+    const clearDosesBtn = document.getElementById('clear-doses-btn');
+    const doseListEl = document.getElementById('dose-list');
+    const noDosesMsg = document.getElementById('no-doses-msg');
+    const errorMessageEl = document.getElementById('error-message');
+    const ctx = document.getElementById('pkChart').getContext('2d');
+    const xAxisWeeksEl = document.getElementById('x-axis-weeks');
+    const updateTimeframeBtn = document.getElementById('update-timeframe-btn');
+    const toggleTherapeuticEl = document.getElementById('toggle-therapeutic-range');
+    const presetPp1mBtn = document.getElementById('preset-pp1m-init');
+    const presetPp3mBtn = document.getElementById('preset-pp3m-switch');
+    const presetPp6mBtn = document.getElementById('preset-pp6m-switch');
+
+    const calculateFirstOrder = (t_hours, dose_mg, model, Ka_val) => {
+        if (t_hours <= 0) return 0;
+        const { F, Vd, Ke } = model;
+        const dose_ng = dose_mg * 1000000;
+        if (Math.abs(Ka_val - Ke) < 1e-9) {
+            return (F * Ka_val * dose_ng / (Vd * 1000)) * t_hours * Math.exp(-Ke * t_hours);
+        }
+        const concentration = (F * Ka_val * dose_ng) / (Vd * 1000 * (Ka_val - Ke)) *
+                              (Math.exp(-Ke * t_hours) - Math.exp(-Ka_val * t_hours));
+        return concentration > 0 ? concentration : 0;
+    };
+
+    const calculateTotalConcentrationForDose = (t_hours, dose, model) => {
+        if (t_hours < 0) return 0;
+        if (model.fast_fraction !== undefined) {
+            const dose_fast = dose.doseActive * model.fast_fraction;
+            const dose_slow = dose.doseActive * (1 - model.fast_fraction);
+            const conc_fast = calculateFirstOrder(t_hours, dose_fast, model, model.ka_fast);
+            const conc_slow = calculateFirstOrder(t_hours, dose_slow, model, model.ka_slow);
+            return conc_fast + conc_slow;
+        } else {
+            return calculateFirstOrder(t_hours, dose.doseActive, model, model.ka);
+        }
+    };
+
+    const renderDoseList = () => {
+        doses.sort((a, b) => a.date - b.date);
+        doseListEl.innerHTML = '';
+        if (doses.length === 0) {
+            noDosesMsg.style.display = 'block';
+            return;
+        }
+        noDosesMsg.style.display = 'none';
+        doses.forEach((dose, index) => {
+            const doseEl = document.createElement('div');
+            doseEl.className = 'flex items-center justify-between p-2 rounded-md hover:bg-gray-50';
+            doseEl.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <div class="w-4 h-4 rounded-full" style="background-color: ${dose.color};"></div>
+                    <div>
+                        <span class="font-bold">${dose.doseUserEntered}mg</span>
+                        <span class="text-gray-600">${dose.formulationLabel}</span> on
+                        <span class="text-sm">${dose.date.toLocaleDateString()}</span>
+                    </div>
+                </div>
+                <button class="remove-dose-btn text-xl font-bold text-gray-400 hover:text-red-600" data-index="${index}">&times;</button>`;
+            doseListEl.appendChild(doseEl);
+        });
+    };
+
+    const updateChart = () => {
+        if (!chart) return;
+        if (doses.length === 0) {
+            chart.data.labels = [];
+            chart.data.datasets = [];
+            chart.update();
+            return;
+        }
+
+        const weeksToShow = parseInt(xAxisWeeksEl.value, 10) || 52;
+        const startDate = new Date(Math.min(...doses.map(d => d.date.getTime())));
+        const simulationDurationHours = weeksToShow * 7 * 24;
+        let timePointsHours = [];
+
+        const criticalPhaseHours = 72;
+        const highResPoints = 300;
+        const lowResPoints = PLOT_POINTS - highResPoints;
+
+        const highResStepHours = criticalPhaseHours / highResPoints;
+        for (let i = 0; i <= highResPoints; i++) {
+            timePointsHours.push(i * highResStepHours);
+        }
+
+        if (simulationDurationHours > criticalPhaseHours) {
+            const remainingDuration = simulationDurationHours - criticalPhaseHours;
+            const lowResStepHours = remainingDuration / lowResPoints;
+            for (let i = 1; i <= lowResPoints; i++) {
+                timePointsHours.push(criticalPhaseHours + (i * lowResStepHours));
+            }
+        }
+
+        timePointsHours = timePointsHours.filter(h => h <= simulationDurationHours);
+        const labels = timePointsHours.map(hours => new Date(startDate.getTime() + hours * 3600 * 1000));
+
+        const totalConcentration = new Array(timePointsHours.length).fill(0);
+        const newDatasets = [];
+
+        doses.forEach(dose => {
+            const model = FORMULATION_PROFILES[dose.formulation];
+            const t_injection_hours = (dose.date.getTime() - startDate.getTime()) / (3600 * 1000);
+            const singleDoseCurve = timePointsHours.map(t => {
+                const t_since_injection = t - t_injection_hours;
+                return calculateTotalConcentrationForDose(t_since_injection, dose, model);
+            });
+            singleDoseCurve.forEach((val, i) => totalConcentration[i] += val);
+            newDatasets.push({
+                label: `${dose.doseUserEntered}mg ${dose.formulationLabel} on ${dose.date.toLocaleDateString()}`,
+                data: singleDoseCurve.map(c => c > 0.01 ? c : null),
+                borderColor: dose.color, borderWidth: 1.5, pointRadius: 0, tension: 0.1, spanGaps: false,
+            });
+        });
+
+        const maxConc = Math.max(...totalConcentration);
+        if (maxConc > 100) {
+            const range = CLINICAL_RANGES.toxicity;
+            newDatasets.unshift({
+                label: range.label, data: Array(labels.length).fill(range.min),
+                borderColor: range.borderColor, backgroundColor: range.color,
+                borderWidth: 1.5, borderDash: [8, 4], pointRadius: 0, fill: 'end',
+            });
+        }
+
+        if (toggleTherapeuticEl.checked) {
+            const range = CLINICAL_RANGES.therapeutic;
+            newDatasets.unshift({
+                label: 'Therapeutic Min', data: Array(labels.length).fill(range.min),
+                borderColor: range.borderColor, borderWidth: 1.5, borderDash: [6, 3], pointRadius: 0,
+            });
+            newDatasets.unshift({
+                label: range.label, data: Array(labels.length).fill(range.max),
+                borderColor: range.borderColor, backgroundColor: range.color,
+                borderWidth: 1.5, borderDash: [6, 3], pointRadius: 0, fill: '-1',
+            });
+        }
+
+        const totalConcForChart = totalConcentration.map(c => c > 0.01 ? c : null);
+        newDatasets.push({
+            label: 'Total Concentration', data: totalConcForChart, borderColor: '#34495e',
+            borderWidth: 4, pointRadius: 0, tension: 0.1, spanGaps: true,
+        });
+
+        chart.data.labels = labels;
+        chart.data.datasets = newDatasets;
+        chart.options.scales.x.min = startDate;
+        chart.options.scales.x.max = new Date(startDate.getTime() + simulationDurationHours * 3600 * 1000);
+        chart.update();
+    };
+
+    const addDose = (formulation, doseUserEntered, date) => {
+        const doseActive = doseUserEntered / DOSE_CONVERSION_FACTORS[formulation];
+        const { label } = FORMULATION_PROFILES[formulation];
+        doses.push({
+            formulation, formulationLabel: label, doseUserEntered, doseActive, date,
+            color: DOSE_COLORS[doses.length % DOSE_COLORS.length]
+        });
+    };
+
+    const handleAddManualDose = () => {
+        const formulation = formulationTypeEl.value;
+        const doseUserEntered = parseFloat(doseMgEl.value);
+        const [day, month, year] = [doseDayEl.value, doseMonthEl.value, doseYearEl.value].map(v => parseInt(v, 10));
+
+        if (isNaN(doseUserEntered) || doseUserEntered <= 0 || isNaN(day) || isNaN(month) || isNaN(year) || month < 1 || month > 12 || day < 1 || day > 31) {
+            showErrorMessage('Please enter a valid dose and date.');
+            return;
+        }
+
+        const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const constructedDate = new Date(dateStr + 'T08:00:00');
+
+        if (constructedDate.getFullYear() !== year || constructedDate.getMonth() !== month - 1 || constructedDate.getDate() !== day) {
+            showErrorMessage('Please enter a valid date.');
+            return;
+        }
+
+        addDose(formulation, doseUserEntered, constructedDate);
+        renderDoseList();
+        updateChart();
+    };
+
+    const handleClearDoses = () => {
+        doses = [];
+        updateChart();
+        renderDoseList();
+    };
+
+    const handleRemoveDose = (e) => {
+        if (e.target.classList.contains('remove-dose-btn')) {
+            const indexToRemove = parseInt(e.target.dataset.index, 10);
+            if (!isNaN(indexToRemove) && indexToRemove >= 0 && indexToRemove < doses.length) {
+                doses.splice(indexToRemove, 1);
+                renderDoseList();
+                updateChart();
+            }
+        }
+    };
+
+    const setupPresets = () => {
+        presetPp1mBtn.addEventListener('click', () => {
+            doses = [];
+            const today = new Date();
+            today.setHours(8,0,0,0);
+            addDose('pp1m', 234, new Date(today));
+            addDose('pp1m', 156, new Date(today.getTime() + 7 * 24 * 3600 * 1000));
+            for (let i = 1; i <= 6; i++) {
+                const doseDate = new Date(today.getTime() + (7 + i * 28) * 24 * 3600 * 1000);
+                addDose('pp1m', 117, doseDate);
+            }
+            renderDoseList();
+            updateChart();
+        });
+
+        presetPp3mBtn.addEventListener('click', () => {
+            doses = [];
+            const today = new Date();
+            today.setHours(8,0,0,0);
+            for (let i = 0; i < 4; i++) {
+                addDose('pp1m', 117, new Date(today.getTime() + (i * 28) * 24 * 3600 * 1000));
+            }
+            addDose('pp3m', 410, new Date(today.getTime() + (4 * 28) * 24 * 3600 * 1000));
+            addDose('pp3m', 410, new Date(today.getTime() + (4 * 28 + 91) * 24 * 3600 * 1000));
+            renderDoseList();
+            updateChart();
+        });
+
+        presetPp6mBtn.addEventListener('click', () => {
+            doses = [];
+            const today = new Date();
+            today.setHours(8,0,0,0);
+            for (let i = 0; i < 4; i++) {
+                 addDose('pp1m', 156, new Date(today.getTime() + (i * 28) * 24 * 3600 * 1000));
+            }
+            addDose('pp6m', 1092, new Date(today.getTime() + (4 * 28) * 24 * 3600 * 1000));
+            addDose('pp6m', 1092, new Date(today.getTime() + (4 * 28 + 182) * 24 * 3600 * 1000));
+            renderDoseList();
+            updateChart();
+        });
+    };
+
+    const initializeChart = () => {
+        chart = new Chart(ctx, {
+            type: 'line', data: { labels: [], datasets: [] },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        type: 'time',
+                        time: { unit: 'month', tooltipFormat: 'MMM d, yyyy', displayFormats: { month: 'MMM yyyy' } },
+                        title: { display: true, text: 'Date' }
+                    },
+                    y: {
+                        type: 'linear', title: { display: true, text: 'Serum Concentration (ng/mL)' }, beginAtZero: true
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        mode: 'index', intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.dataset.label || '';
+                                if (label.includes('Range') || label.includes('Level') || label.includes('Min') || context.parsed.y === null) return null;
+                                return `${label}: ${context.parsed.y.toFixed(2)} ng/mL`;
+                            },
+                        }
+                    },
+                    legend: {
+                        position: 'top',
+                        labels: {
+                             filter: (item) => item.text && !item.text.includes('Range') && !item.text.includes('Level') && !item.text.includes('Min')
+                        }
+                    },
+                     interaction: { mode: 'index', intersect: false }
+                }
+            }
+        });
+    };
+
+    const setupUI = () => {
+        const today = new Date();
+        doseYearEl.value = today.getFullYear();
+        doseMonthEl.value = today.getMonth() + 1;
+        doseDayEl.value = today.getDate();
+
+        addDoseBtn.addEventListener('click', handleAddManualDose);
+        clearDosesBtn.addEventListener('click', handleClearDoses);
+        doseListEl.addEventListener('click', handleRemoveDose);
+        updateTimeframeBtn.addEventListener('click', updateChart);
+        toggleTherapeuticEl.addEventListener('change', updateChart);
+
+        formulationTypeEl.addEventListener('change', (e) => {
+            const defaults = { 'oralRisperidone': '4', 'pp1m': '117', 'pp3m': '410', 'pp6m': '1092' };
+            doseMgEl.value = defaults[e.target.value] || '117';
+        });
+    };
+
+    const showErrorMessage = (message) => {
+        clearTimeout(errorTimeout);
+        errorMessageEl.textContent = message;
+        errorMessageEl.classList.remove('opacity-0');
+        errorTimeout = setTimeout(() => { errorMessageEl.classList.add('opacity-0'); }, 3000);
+    };
+
+    setupUI();
+    initializeChart();
+    setupPresets();
+});
+</script>
+</body>
+</html>

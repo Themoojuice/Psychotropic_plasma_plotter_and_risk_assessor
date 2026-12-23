@@ -1,0 +1,38 @@
+name: Tests
+
+# Runs on every branch except main (main is covered by pages.yml, which tests before it deploys)
+# and on every pull request, so a change is checked before it can reach the live site.
+
+on:
+  pull_request:
+  push:
+    branches-ignore: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Engine, legacy-parity, regression-lock, anchor and integrity tests
+        run: node --test
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Older Python anchor script (kept until docs/ROADMAP.md WP-06)
+        run: python3 tests/verify_anchors.py

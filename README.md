@@ -20,13 +20,38 @@ Offline-capable, zero-CDN clinical psychopharmacology workbench and ward utility
 3. **Secondary Psychosis & Catatonia Reference (`modules/reference/`)**
    - Searchable, non-scoring epidemiological lookup (hallucination modality ORs/RRs, catatonia setting/age/motor stratification, and Lisbon / anti-NMDAR relapse cohorts).
 
+## Status of the model — read before relying on a number
+
+The pharmacokinetic model currently meets **15 of 30** published anchors. Known problems include zuclopenthixol depot levels that are too high, a quetiapine potency value that is roughly ten times too strong, and paliperidone palmitate doses entered in United States rather than Australian units. They are documented with evidence, not hidden:
+
+- [`docs/MODEL_AUDIT.md`](docs/MODEL_AUDIT.md) — what is wrong, how big, how sure
+- [`docs/ANCHOR_REPORT.md`](docs/ANCHOR_REPORT.md) — the model against every anchor (generated)
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — the work packages that fix them
+
+## Repository map
+
+| Folder | What lives there |
+|---|---|
+| `data/` | The only place drug constants and citations may live |
+| `engine/` | Pure mathematics (plasma levels, receptor occupancy, charts) |
+| `modules/` | One interface per tab: plotter, mental state examination scribe, literature reference |
+| `tests/` | Tests that run the real engine, the published anchors, and golden outputs |
+| `tools/` | Maintenance scripts |
+| `docs/` | Architecture, roadmap, model audit, model changelog, legacy map |
+| `legacy/` | The three first-generation tools and their research pack, frozen for reference (not published) |
+
+Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Contributors and AI agents: [`AGENTS.md`](AGENTS.md) is binding.
+
 ## Local Preview & Automated Tests
 
 ```bash
-python3 tests/verify_anchors.py
+node --test                       # all tests; Node 20+, nothing to install
+python3 tests/verify_anchors.py   # older script, kept for now
 python3 -m http.server 8000
 # Open http://localhost:8000
 ```
+
+GitHub runs the same tests on every branch and pull request, and again before each deploy.
 
 ## Educational / Non-SaMD Notice
 This toolkit is strictly an educational pharmacometric visualiser, local documentation formatter, and cited literature reference. It does not ingest patient identifiers, diagnose conditions, monitor patients, or prescribe treatment changes.
