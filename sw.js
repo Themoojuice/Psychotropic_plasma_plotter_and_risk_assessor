@@ -1,4 +1,4 @@
-const CACHE_NAME = 'psych-pk-toolkit-v4';
+const CACHE_NAME = 'psych-pk-toolkit-v5';
 const ASSETS = [
     './',
     './index.html',
@@ -9,6 +9,7 @@ const ASSETS = [
     './data/secondary_psychosis_ref.json',
     './engine/pk_solver.mjs',
     './engine/d2_occupancy.mjs',
+    './engine/taper_builder.mjs',
     './engine/chart_canvas.mjs',
     './engine/incident_log.mjs',
     './modules/plotter/plotter_ui.mjs',
