@@ -67,8 +67,8 @@ been acted on. Restoring something is roadmap work package WP-07.
 | Plasma view by molecule | Kept | Always shown as the second panel | |
 | 65–80% window and 80% line | Changed | Relabelled as reference band and reference line | See audit U2 |
 | Equations and justification panel | Changed | Equation and citation inspector | |
-| Doses entered as hours before or after "now"; a NOW marker; current-occupancy read-out | Dropped | Calendar dates from the first dose; no "now" | Suggest restoring a "now" marker and read-out: "where is this patient today" is the bedside question |
-| Windows of 72 hours, 7 days, 14 days, 6 weeks, 12 weeks | Changed | Minimum 2 weeks | Suggest restoring a 72-hour view for droperidol and Acuphase (audit U4) |
+| Doses entered as hours before or after "now"; a NOW marker; current-occupancy read-out | Restored (v1.1a, PR #1 / MC-0002) | A vertical NOW line on all three charts, bedside date chips (Today, -1d, -7d, -14d, -28d), pre-load-steady-state, Late Depot preset. Historical regimens auto-anchor the window around today. | Done |
+| Windows of 72 hours, 7 days, 14 days, 6 weeks, 12 weeks | Changed | Minimum 2 weeks (v1.1a added the NOW anchor; a 72-hour view is still not available) | Partially addressed in v1.1a; 72-hour view remains open (audit U4) |
 | Preset: depot paliperidone plus droperidol plus quetiapine | Changed | One depot dose 3 days earlier, rather than doses 2 and 6 weeks earlier | |
 | Preset: renal impairment (eGFR 35) on monthly paliperidone | Dropped | | Suggest restoring: a clear teaching case |
 | Preset: Acuphase plus oral olanzapine | Dropped | | Optional |

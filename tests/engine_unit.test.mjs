@@ -234,8 +234,8 @@ test('runFullSimulation: deterministic, aligned series, concentrations equal the
         { formulationKey: 'olanzapine_oral', doseMg: 10, timestampMs: T0 + 3 * DAY_MS }
     ];
     const cov = { egfr: 80, male: true };
-    const a = runFullSimulation(doses, library, cov, 8);
-    const b = runFullSimulation(doses, library, cov, 8);
+    const a = runFullSimulation(doses, library, cov, 8, { nowMs: T0 });
+    const b = runFullSimulation(doses, library, cov, 8, { nowMs: T0 });
     assert.deepEqual(a, b);
     const n = a.hours.length;
     for (const series of [a.timestampsMs, a.totalOcc, a.funcBlock, a.funcBlockP05, a.funcBlockP95, a.rodocPerMonth, a.moietyConc.zuclopenthixol, a.moietyConc.olanzapine]) {
@@ -263,7 +263,7 @@ test('runFullSimulation: for pure antagonists the variability band brackets the 
 
 test('runFullSimulation: rate-of-change series is undefined for the first 7 days, ~0 at a plateau, negative on washout', () => {
     const daily = Array.from({ length: 60 }, (_, i) => ({ formulationKey: 'haloperidol_oral', doseMg: 4, timestampMs: T0 + i * DAY_MS }));
-    const sim = runFullSimulation(daily, library, REFERENCE_COV, 12);
+    const sim = runFullSimulation(daily, library, REFERENCE_COV, 12, { nowMs: T0 });
     sim.hours.forEach((h, i) => { if (h < 168) assert.equal(sim.rodocPerMonth[i], null); });
     const at = hTarget => sim.rodocPerMonth[sim.hours.findIndex(h => h >= hTarget)];
     assert.ok(Math.abs(at(50 * 24)) < 1, `plateau rate ${at(50 * 24)}`);

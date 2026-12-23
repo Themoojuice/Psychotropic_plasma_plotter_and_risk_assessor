@@ -101,6 +101,7 @@ export function mountPlotter(container, library) {
                 <div class="preset-stack">
                     <button class="btn-preset" id="pre-zuclo-bridge">Zuclo Acuphase 100 mg → Decanoate 200 mg Q2W</button>
                     <button class="btn-preset" id="pre-pp1m-switch">PP1M Sustenna Loading (234/156/117) → PP3M Trinza</button>
+                    <button class="btn-preset" id="pre-late-depot">Late Depot: PP1M 156 mg Q28D (last dose 42d ago)</button>
                     <button class="btn-preset" id="pre-arip-cross">Cross-Switch: Olanzapine 15 mg → Aripiprazole 15 mg</button>
                     <button class="btn-preset" id="pre-hyperbolic">Hyperbolic Taper: Haloperidol 4 → 2 → 1 → 0.5 mg</button>
                     <button class="btn-preset" id="pre-acute-poly">Polypharmacy PK View: PP1M + IM Droperidol + IR Quetiapine</button>
@@ -190,6 +191,14 @@ export function mountPlotter(container, library) {
                             <input type="date" id="inp-date" class="input">
                         </div>
                     </div>
+                    <div class="quick-date-row" id="date-chips" aria-label="Quick-fill start date">
+                        <span class="lbl-muted">Quick Date:</span>
+                        <button type="button" class="btn-chip active" data-offset="0">Today</button>
+                        <button type="button" class="btn-chip" data-offset="1">-1d</button>
+                        <button type="button" class="btn-chip" data-offset="7">-7d</button>
+                        <button type="button" class="btn-chip" data-offset="14">-14d</button>
+                        <button type="button" class="btn-chip" data-offset="28">-28d</button>
+                    </div>
                     <div class="row-3">
                         <div>
                             <label class="field-lbl" for="inp-time">Time</label>
@@ -204,7 +213,10 @@ export function mountPlotter(container, library) {
                             <input type="number" id="inp-int" class="input" value="14" min="0.25" step="any">
                         </div>
                     </div>
-                    <button id="btn-add" class="btn-primary">+ Add to Regimen</button>
+                    <div class="btn-action-row">
+                        <button id="btn-add" class="btn-primary">+ Add to Regimen</button>
+                        <button id="btn-preload-ss" class="btn-secondary" type="button">Pre-load steady state (6 prior intervals)</button>
+                    </div>
                 </div>
             </div>
 
@@ -273,8 +285,31 @@ export function mountPlotter(container, library) {
         opt.textContent = f.name;
         selForm.appendChild(opt);
     }
+    const formatLocalDate = (d) => {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    };
+
+    const dateForOffset = (daysAgo) => {
+        const d = new Date();
+        d.setHours(12, 0, 0, 0);
+        d.setDate(d.getDate() - daysAgo);
+        return formatLocalDate(d);
+    };
+
+    const syncDateChips = () => {
+        const val = q('#inp-date').value;
+        q('#date-chips').querySelectorAll('.btn-chip').forEach(b => {
+            const off = parseInt(b.dataset.offset, 10);
+            b.classList.toggle('active', dateForOffset(off) === val);
+        });
+    };
+
     selForm.value = 'zuclo_acetate';
-    q('#inp-date').value = new Date().toISOString().split('T')[0];
+    q('#inp-date').value = dateForOffset(0);
+    syncDateChips();
 
     const syncFormDefaults = () => {
         const f = library.formulations[selForm.value];
@@ -363,12 +398,14 @@ export function mountPlotter(container, library) {
             </tr>`;
         }).join('') || '<tr><td colspan="4">Add doses to inspect active model parameters.</td></tr>';
 
+        const zucloEc50 = library.moieties.zuclopenthixol.ec50_ng_ml;
         q('#eq-body').innerHTML = `
             <p><strong>1. Bateman PK (1-compartment &amp; dual-phase flip-flop):</strong> <code>C(t) = [F·Ka·D_active / (Vd·(Ka−Ke))] · (e^(−Ke·t) − e^(−Ka·t))</code> with exact L'Hôpital limit as <code>Ka → Ke</code> and event-anchored adaptive time grid.</p>
             <p><strong>2. Competitive D₂ Binding with Partial-Agonist Separation:</strong> Let <code>u_i = C_i / EC50_i</code>. Total occupancy <code>Occ_tot = 100·(Σu_A + u_p)/(1 + Σu_A + u_p)</code>; antagonist-equivalent functional blockade <code>Occ_func = 100·(Σu_A + (1−α_p)·u_p)/(1 + Σu_A + u_p)</code> (Aripiprazole <code>α_p = 0.27</code>).</p>
             <p><strong>3. Population IIV Envelope (5th–95th percentile):</strong> Log-normal clearance spread <code>CL_scale = exp(±1.645 · √ln(1 + CV²))</code> illustrating inter-individual pharmacokinetic variability.</p>
             <p><strong>4. RODOC:</strong> Trailing 7-day slope <code>ΔOcc_func / 7d × (30/7)</code> (pp/30d), compared against hyperbolic taper reference rails (−2.5, −5.0, −10.0 pp/mo; PMC12451532).</p>
             <p><strong>5. Hyperbolic Occupancy Inversion (Educational Taper Visualiser):</strong> Steady-state oral average concentration <code>C_0 = (F·D_0)/(Ke_adj·Vd·24h)</code>. For step target <code>O_k = max(0, O_0 − k·ΔO)</code>: antagonists invert via <code>C_k = EC50·O_k/(100 − O_k)</code>; partial agonists clamp <code>O_k &lt; 100(1−α) − 0.5</code> and invert via <code>u_k = (O_k/100)/((1−α) − O_k/100)</code>, <code>C_k = EC50·u_k</code>, then linearly scale <code>D_k = D_0·(C_k / C_0)</code> rounded to practical increments (PMC11401015 / PMC12451532).</p>
+            <p class="eq-note"><strong>Zuclopenthixol PET Context (Nyberg 1995 / PMC11401015):</strong> With a high-affinity striatal D₂ constant of <code>EC50 = ${zucloEc50} ng/mL</code>, ~10 ng/mL zuclopenthixol already achieves ~90% striatal D₂ occupancy (<code>10 / (10 + ${zucloEc50}) ≈ 90%</code>). This explains why standard zuclopenthixol decanoate maintenance regimens (typical troughs within the AGNP 4–50 ng/mL range) routinely plot at &gt;85–95% modeled occupancy. See also docs/MODEL_AUDIT.md finding M9 on the evidence behind this value.</p>
             <div class="table-wrap"><table class="ref-table"><thead><tr><th>Formulation</th><th>Model</th><th>Active PK Constants</th><th>PD / IIV</th></tr></thead><tbody>${rows}</tbody></table></div>
             <div class="cite-list">
                 ${Object.values(library.references).map(r => `<div>• ${r}</div>`).join('')}
@@ -377,8 +414,14 @@ export function mountPlotter(container, library) {
 
     const renderAll = () => {
         renderLedger();
-        const sim = runFullSimulation(state.doses, library, state.cov, state.weeks);
+        const nowMs = Date.now();
+        const sim = runFullSimulation(state.doses, library, state.cov, state.weeks, { nowMs });
         lastSim = sim;
+
+        const ts = sim.timestampsMs;
+        const nowVLines = (ts.length >= 2 && nowMs >= ts[0] && nowMs <= ts[ts.length - 1])
+            ? [{ timestampMs: nowMs, color: 'var(--chart-now)', labelColor: 'var(--chart-now-label)', dash: [4, 4], label: 'NOW' }]
+            : [];
 
         // 1. D2 Chart
         const d2Series = [
@@ -397,7 +440,8 @@ export function mountPlotter(container, library) {
             ],
             hLines: [
                 { y: 80, color: 'rgba(244, 63, 94, 0.75)', dash: [5, 4], label: '80% Classical EPSE Reference Line' }
-            ]
+            ],
+            vLines: nowVLines
         });
 
         // 2. Plasma PK Chart
@@ -433,7 +477,8 @@ export function mountPlotter(container, library) {
             timestampsMs: sim.timestampsMs,
             series: pkSeries,
             bands: pkBands,
-            hLines: pkLines
+            hLines: pkLines,
+            vLines: nowVLines
         }, { logScale: state.logScale, yMin: state.logScale ? 0.5 : 0, yMax: null });
 
         // 3. RODOC Chart
@@ -466,7 +511,8 @@ export function mountPlotter(container, library) {
             hLines: [
                 { y: 0, color: 'rgba(148,163,184,0.5)', dash: [], width: 1, label: '' },
                 ...library.rodoc_rails_pp_per_month.map(r => ({ y: r.value, color: r.color, dash: [5, 4], label: r.label }))
-            ]
+            ],
+            vLines: nowVLines
         }, { yMin: rMin, yMax: rMax });
 
         // Summary metrics
@@ -486,6 +532,17 @@ export function mountPlotter(container, library) {
     };
 
     // Event bindings
+    q('#date-chips').addEventListener('click', e => {
+        const btn = e.target.closest('[data-offset]');
+        if (!btn) return;
+        const offset = parseInt(btn.dataset.offset, 10);
+        if (!Number.isFinite(offset)) return;
+        q('#inp-date').value = dateForOffset(offset);
+        syncDateChips();
+    });
+
+    q('#inp-date').addEventListener('change', syncDateChips);
+
     q('#btn-add').addEventListener('click', () => {
         const key = selForm.value;
         const dose = parseFloat(q('#inp-dose').value);
@@ -498,6 +555,21 @@ export function mountPlotter(container, library) {
         if (isNaN(baseMs)) return;
         for (let i = 0; i < count; i++) {
             addDose(key, dose, baseMs + i * intDays * 86400000);
+        }
+        renderAll();
+    });
+
+    q('#btn-preload-ss').addEventListener('click', () => {
+        const key = selForm.value;
+        const dose = parseFloat(q('#inp-dose').value);
+        const dateStr = q('#inp-date').value;
+        const timeStr = q('#inp-time').value || '08:00';
+        const intDays = Math.max(0.25, parseFloat(q('#inp-int').value) || 1);
+        if (!Number.isFinite(dose) || dose <= 0 || !dateStr) return;
+        const baseMs = new Date(`${dateStr}T${timeStr}:00`).getTime();
+        if (isNaN(baseMs)) return;
+        for (let i = 6; i >= 1; i--) {
+            addDose(key, dose, baseMs - i * intDays * 86400000);
         }
         renderAll();
     });
@@ -668,6 +740,15 @@ export function mountPlotter(container, library) {
         const sw = t0 + (7 + 4 * 28) * 86400000;
         addDose('pp3m', 410, sw);
         addDose('pp3m', 410, sw + 91 * 86400000);
+        renderAll();
+    });
+
+    q('#pre-late-depot').addEventListener('click', () => {
+        state.doses = []; setWeeksUI(12);
+        const lastDoseMs = t0Today() - 42 * 86400000;
+        for (let i = 4; i >= 0; i--) {
+            addDose('pp1m', 156, lastDoseMs - i * 28 * 86400000);
+        }
         renderAll();
     });
 

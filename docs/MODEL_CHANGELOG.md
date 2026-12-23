@@ -34,3 +34,30 @@ Changes to wording, layout, colours or documentation do not belong here.
 - Behavioural differences in covariate handling: eGFR is clamped at 10–150 (was 5–150); the interface starts at eGFR 100 (was 90); CYP2D6, interaction and age scalers now apply only to formulations flagged `cyp2d6_sensitive`.
 
 **Known problems at this baseline.** Fifteen of thirty literature anchors are missed. They are listed, with evidence, in `docs/MODEL_AUDIT.md` and tracked as `known_discrepancy` in `tests/anchors/validation_anchors.json`. The baseline is a faithful record of where the model is, not a claim that it is right.
+
+## MC-0002 — NOW-anchored display window; `options.nowMs` and `options.windowStartMs` accepted
+
+**What.** `runFullSimulation(doses, library, cov, weeks, options?)` now accepts two optional fields in
+`options`. `nowMs` defaults to `Date.now()`; `windowStartMs`, if finite, pins the window outright.
+When any dose sits in the past relative to `nowMs` and the whole regimen would otherwise fit inside
+a 25% forward margin, the display window slides to show 60% of history behind "now" and 40% ahead.
+Up to that margin it is the same window as before.
+
+The interface (`modules/plotter/plotter_ui.mjs`) passes `nowMs: Date.now()` on every render, together
+with the new vertical NOW marker from PR #1. The plot shape for a *historical* regimen therefore
+changes — a patient four weeks into a depot cycle now sees where they are, instead of the window
+ending at the first injection. A forward-looking regimen (every dose at or after `nowMs`) sees
+exactly the same plot as before.
+
+**Lock.** None of the fingerprints move. The regression lock fingerprint pins `nowMs` to the
+scenario's own `LOCK_T0_MS` (first dose at "now" means no history, which means no anchoring), so the
+numeric content under the lock is unchanged. The same pattern is applied in the two engine unit
+tests that exercise `runFullSimulation` directly.
+
+**Checked.** `node --test`: 128 pass, 0 fail. `python3 tests/verify_anchors.py`: green. The lock file
+was NOT re-recorded — its contents match MC-0001 exactly.
+
+**Why no re-record.** The engine function now does two things: compute concentrations and occupancy
+(unchanged), and choose the display window (new). The lock is a fingerprint of the former. Behavior
+that is fully determined by inputs stays under the lock; behavior that depends on an external clock
+gets pinned in test and exercised in production. See `docs/ARCHITECTURE.md`, "The safety nets".

@@ -14,7 +14,7 @@ Findings referred to (M1, U1, …) are in [`MODEL_AUDIT.md`](MODEL_AUDIT.md).
 | 04 | Australian dose units | A charted paliperidone dose typed as labelled is under-modelled by 36% | Small | open | — |
 | 05 | Reference ranges and citations | Ranges labelled 2026 look like 2017; two author lists wrong | Small | open | — |
 | 06 | One test suite | The Python script copies the engine instead of running it | Small | open | — |
-| 07 | Bedside usability | Start at steady state, "now" marker, time window, restore chosen legacy features | Medium | open | — |
+| 07 | Bedside usability | Start at steady state, "now" marker, time window, restore chosen legacy features | Medium | **partly done** via v1.1a (PR #1) and v1.1b (PR #5) | — |
 | 08 | Governance | Regulatory position and hospital sign-off before use on real patients | — | open | project owner |
 | 09 | More agents | Long-acting risperidone, oral paliperidone, intramuscular haloperidol, chlorpromazine | Medium each | open | — |
 | 10 | Saved scenarios | A refresh loses the regimen | Small | open | — |

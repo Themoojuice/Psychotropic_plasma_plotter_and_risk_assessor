@@ -55,7 +55,9 @@ const sampleIndices = n => [...new Set(Array.from({ length: SAMPLES }, (_, i) =>
 
 /** Run one scenario and keep a thinned, fully reproducible fingerprint of the result. */
 export function fingerprint(library, scenario) {
-    const sim = runFullSimulation(scenario.doses, library, scenario.cov, scenario.weeks);
+    // Pin nowMs to the scenario's T0 so runFullSimulation's NOW-anchoring behavior does not make
+    // the lock fingerprint drift with wall-clock time. See MC-0002 in docs/MODEL_CHANGELOG.md.
+    const sim = runFullSimulation(scenario.doses, library, scenario.cov, scenario.weeks, { nowMs: LOCK_T0_MS });
     const idx = sampleIndices(sim.hours.length);
     const pick = arr => idx.map(i => arr[i]);
     const moieties = [...sim.stats.activeMoieties].sort();

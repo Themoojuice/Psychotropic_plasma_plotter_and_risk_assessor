@@ -18,7 +18,8 @@ export class TimeSeriesCanvas {
             timestampsMs: [],
             series: [],    // [{ label, values, color, width, dash, fillBandTo }]
             bands: [],     // [{ yMin, yMax, color, borderColor, label }]
-            hLines: []     // [{ y, color, dash, label }]
+            hLines: [],    // [{ y, color, dash, label }]
+            vLines: []     // [{ timestampMs, color, dash, label }]
         };
         this.hoverIndex = null;
         this.onHover = null;
@@ -296,6 +297,39 @@ export class TimeSeriesCanvas {
             ctx.setLineDash([]);
         }
 
+        // 5b. Vertical reference lines (e.g., NOW marker)
+        const resolveColor = (c, fallback) => {
+            if (!c) return fallback;
+            if (typeof c === 'string' && c.startsWith('var(') && c.endsWith(')')) {
+                const resolved = styles.getPropertyValue(c.slice(4, -1).trim()).trim();
+                return resolved || fallback;
+            }
+            return c;
+        };
+        const visibleVLines = [];
+        const defaultVColor = styles.getPropertyValue('--chart-now').trim() || 'rgba(148,163,184,0.65)';
+        const defaultVLabelColor = styles.getPropertyValue('--chart-now-label').trim() || textColor;
+        for (const vl of (this.data.vLines || [])) {
+            if (!Number.isFinite(vl.timestampMs) || vl.timestampMs < tMin || vl.timestampMs > tMax) continue;
+            const vx = xOf(vl.timestampMs);
+            const vColor = resolveColor(vl.color, defaultVColor);
+            ctx.strokeStyle = vColor;
+            ctx.lineWidth = vl.width || 1.25;
+            ctx.setLineDash(vl.dash || [4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(vx, top);
+            ctx.lineTo(vx, top + plotH);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            if (vl.label) {
+                visibleVLines.push({
+                    vx,
+                    label: vl.label,
+                    color: resolveColor(vl.labelColor, vl.color ? vColor : defaultVLabelColor)
+                });
+            }
+        }
+
         // 6. Synchronized hover crosshair
         if (this.hoverIndex !== null && this.hoverIndex >= 0 && this.hoverIndex < ts.length) {
             const hx = xOf(ts[this.hoverIndex]);
@@ -320,6 +354,20 @@ export class TimeSeriesCanvas {
         }
 
         ctx.restore(); // end clip
+
+        // 6b. Vertical reference line labels in top margin (avoids overlapping curves & hLine labels)
+        if (visibleVLines.length) {
+            ctx.font = '700 10px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            for (const vl of visibleVLines) {
+                const textW = ctx.measureText(vl.label).width;
+                const halfW = textW / 2 + 2;
+                const lx = Math.max(left + halfW, Math.min(left + plotW - halfW, vl.vx));
+                ctx.fillStyle = vl.color;
+                ctx.fillText(vl.label, lx, top - 4);
+            }
+        }
 
         // 7. Axes & tick labels
         ctx.strokeStyle = axisColor;
