@@ -5,6 +5,7 @@ import { runFullSimulation } from '../../engine/d2_occupancy.mjs';
 import { computeAdjustedKe, trailingCumulativeDose } from '../../engine/pk_solver.mjs';
 import { TimeSeriesCanvas } from '../../engine/chart_canvas.mjs';
 import { getOralFormulations, buildHyperbolicTaper } from '../../engine/taper_builder.mjs';
+import { recordIncident, SEVERITY, CODE } from '../../engine/incident_log.mjs';
 
 export function mountPlotter(container, library) {
     const state = {
@@ -704,5 +705,27 @@ export function mountPlotter(container, library) {
 
     // Boot with flagship scenario
     q('#pre-zuclo-bridge').click();
-    return { rerender: () => { cvD2.render(); cvPk.render(); cvRodoc.render(); } };
+    return {
+        rerender: () => {
+            try {
+                cvD2.render();
+                cvPk.render();
+                cvRodoc.render();
+            } catch (err) {
+                recordIncident({
+                    severity: SEVERITY.ERROR, code: CODE.CHART_RENDER_FAILED,
+                    message: `Chart rendering failed: ${err.message}`, error: err,
+                    context: { doseCount: state.doses.length, weeks: state.weeks }
+                });
+                throw err;
+            }
+        },
+        // Read by the diagnostics panel so a report can replay the regimen that caused a problem.
+        // Structured values only: there is no free text in the plotter and none must be added.
+        getState: () => ({
+            weeks: state.weeks,
+            cov: { ...state.cov },
+            doses: state.doses.map(d => ({ formulationKey: d.formulationKey, doseMg: d.doseMg, timestampMs: d.timestampMs }))
+        })
+    };
 }

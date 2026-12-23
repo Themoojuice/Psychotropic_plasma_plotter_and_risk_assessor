@@ -1,4 +1,4 @@
-const CACHE_NAME = 'psych-pk-toolkit-v4';
+const CACHE_NAME = 'psych-pk-toolkit-v5';
 const ASSETS = [
     './',
     './index.html',
@@ -11,9 +11,11 @@ const ASSETS = [
     './engine/d2_occupancy.mjs',
     './engine/taper_builder.mjs',
     './engine/chart_canvas.mjs',
+    './engine/incident_log.mjs',
     './modules/plotter/plotter_ui.mjs',
     './modules/mse/mse_ui.mjs',
-    './modules/reference/reference_ui.mjs'
+    './modules/reference/reference_ui.mjs',
+    './modules/diagnostics/diagnostics_ui.mjs'
 ];
 
 self.addEventListener('install', e => {

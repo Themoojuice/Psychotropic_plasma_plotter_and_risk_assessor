@@ -1,0 +1,261 @@
+{
+  "schema_version": "1.0.0",
+  "compiled_date": "2026-12-18",
+  "jurisdiction_default": "Australia (TGA / RANZCP / QLD Health)",
+  "therapeutic_targets": {
+    "striatal_d2_occupancy_pct": {
+      "efficacy_floor": 65,
+      "epse_ceiling_standard": 80,
+      "epse_ceiling_chronic_sensitized": 65,
+      "nms_critical_threshold": 85,
+      "diazepam_phenotypic_masking_shift_pct": 10
+    },
+    "zuclopenthixol_tdm_ng_ml": {
+      "agnp_level": "Level 3 (Useful)",
+      "depot_trough_min": 4,
+      "depot_trough_max": 50,
+      "lab_alert_level": 100,
+      "acuphase_max_cumulative_14d_mg": 400
+    },
+    "paliperidone_risperidone_active_moiety_ng_ml": {
+      "therapeutic_min": 20,
+      "therapeutic_max": 60,
+      "lab_alert_level": 120
+    }
+  },
+  "drugs": {
+    "zuclo_oral": {
+      "name": "Zuclopenthixol Oral (Tablet)",
+      "active_moiety": "zuclopenthixol",
+      "model": "1-cpt first-order",
+      "F": 0.47,
+      "F_academic_alt": 0.65,
+      "food_auc_multiplier": 1.25,
+      "Vd_L": 870.0,
+      "t_half_elim_h": 20.0,
+      "t_half_abs_h": 1.5,
+      "ester_conversion_factor": 1.0,
+      "f_e_renal": 0.1,
+      "hepatic_scaling_child_pugh": [
+        1.0,
+        0.75,
+        0.5,
+        0.35
+      ],
+      "EC50_ng_ml": 0.7,
+      "EC50_confidence": "LOW (proxy from flupentixol PET; Nyberg 1995 lacked paired plasma levels)",
+      "validation_anchors": [
+        "20 mg/day oral -> Css,avg ~13 ng/mL (33 nmol/L)",
+        "10 mg/day oral -> 12h Css,min ~6.5 ng/mL",
+        "Tmax ~4 h (range 2-12 h), unaffected by food"
+      ],
+      "ddi_multipliers_on_Ke": {
+        "cyp2d6_strong_inhibitor_fluoxetine_paroxetine": 0.52,
+        "cyp3a4_strong_inducer_carbamazepine": 3.0
+      },
+      "covariates": {
+        "cyp2d6_im_ke_mult": 0.77,
+        "cyp2d6_pm_ke_mult": 0.67,
+        "age_ge_65_ke_mult": 0.77,
+        "older_and_pm_combined_exposure_increase_pct": 104
+      }
+    },
+    "zuclo_acetate": {
+      "name": "Zuclopenthixol Acetate (Acuphase IM)",
+      "active_moiety": "zuclopenthixol",
+      "model": "1-cpt flip-flop IM oil depot",
+      "F": 1.0,
+      "Vd_L": 870.0,
+      "t_half_elim_h": 30.0,
+      "t_half_abs_h": 24.0,
+      "ester_conversion_factor": 1.105,
+      "f_e_renal": 0.1,
+      "hepatic_scaling_child_pugh": [
+        1.0,
+        0.75,
+        0.5,
+        0.35
+      ],
+      "EC50_ng_ml": 0.7,
+      "EC50_confidence": "LOW (proxy from flupentixol PET)",
+      "validation_anchors": [
+        "100 mg IM single dose -> Cmax ~41 ng/mL at Tmax ~36 h (range 24-48 h)",
+        "72 h concentration ~33% of Cmax; apparent t1/2 ~32 h",
+        "Max cumulative dose 400 mg over <=2 weeks; NOT for rapid tranquilisation"
+      ]
+    },
+    "zuclo_decanoate": {
+      "name": "Zuclopenthixol Decanoate (Depot IM)",
+      "active_moiety": "zuclopenthixol",
+      "model": "1-cpt flip-flop long-acting IM oil depot",
+      "F": 0.6,
+      "Vd_L": 1400.0,
+      "t_half_elim_h": 72.0,
+      "t_half_abs_h": 456.0,
+      "ester_conversion_factor": 1.0,
+      "f_e_renal": 0.1,
+      "hepatic_scaling_child_pugh": [
+        1.0,
+        0.75,
+        0.5,
+        0.35
+      ],
+      "EC50_ng_ml": 0.7,
+      "EC50_confidence": "LOW (proxy from flupentixol PET)",
+      "validation_anchors": [
+        "Apparent t1/2 ~19 days (456 h); Tmax ~4-9 days",
+        "Steady state ~3 months; AGNP trough range 4-50 ng/mL",
+        "Poulsen et al.: C7/C14 ~2.0, C3/C14 ~3.2 on Q2W dosing"
+      ]
+    },
+    "oral_risperidone": {
+      "name": "Oral Risperidone (Active Moiety)",
+      "active_moiety": "paliperidone_active_moiety",
+      "model": "1-cpt first-order (validated Paliplotter final)",
+      "F": 0.7,
+      "Vd_L": 105.0,
+      "CL_L_h": 3.64,
+      "ka_h_inv": 1.7,
+      "ester_conversion_factor": 1.0,
+      "f_e_renal": 0.59,
+      "hepatic_scaling_child_pugh": [
+        1.0,
+        1.0,
+        0.9,
+        0.75
+      ],
+      "EC50_ng_ml": 11.1,
+      "EC50_confidence": "HIGH (Remington et al. 2006 human PET: 11.06 ng/mL)",
+      "validation_anchors": [
+        "Tmax 1-3 h; t1/2 ~20 h",
+        "4 mg/day -> Cmin,ss ~19.4 ng/mL"
+      ]
+    },
+    "pp1m": {
+      "name": "Paliperidone Palmitate 1-Month (Invega Sustenna)",
+      "active_moiety": "paliperidone_active_moiety",
+      "model": "1-cpt dual-phase flip-flop (Samtani 2009 / Paliplotter final)",
+      "F": 1.0,
+      "Vd_L": 1960.0,
+      "CL_L_h": 3.9,
+      "fast_fraction": 0.2,
+      "ka_fast_h_inv": 0.0288,
+      "ka_slow_h_inv": 0.00144,
+      "ester_conversion_factor": 1.56,
+      "f_e_renal": 0.59,
+      "hepatic_scaling_child_pugh": [
+        1.0,
+        1.0,
+        1.0,
+        0.9
+      ],
+      "EC50_ng_ml": 11.1,
+      "EC50_confidence": "HIGH (direct human PET)",
+      "validation_anchors": [
+        "Tmax ~13 days; apparent t1/2 25-49 days",
+        "117 mg palmitate (75 mg eq) monthly -> Cavg,ss ~20 ng/mL"
+      ]
+    },
+    "pp3m": {
+      "name": "Paliperidone Palmitate 3-Month (Invega Trinza)",
+      "active_moiety": "paliperidone_active_moiety",
+      "model": "1-cpt dual-phase flip-flop (Magnusson 2017 / Paliplotter final)",
+      "F": 1.0,
+      "Vd_L": 1960.0,
+      "CL_L_h": 3.9,
+      "fast_fraction": 0.209,
+      "ka_fast_h_inv": 0.004125,
+      "ka_slow_h_inv": 0.000262,
+      "ester_conversion_factor": 1.56,
+      "f_e_renal": 0.59,
+      "hepatic_scaling_child_pugh": [
+        1.0,
+        1.0,
+        1.0,
+        0.9
+      ],
+      "EC50_ng_ml": 11.1,
+      "EC50_confidence": "HIGH (direct human PET)"
+    },
+    "pp6m": {
+      "name": "Paliperidone Palmitate 6-Month (Invega Hafyera)",
+      "active_moiety": "paliperidone_active_moiety",
+      "model": "1-cpt dual-phase flip-flop (T'jollyn 2024 / Paliplotter final)",
+      "F": 1.0,
+      "Vd_L": 1960.0,
+      "CL_L_h": 3.9,
+      "fast_fraction": 0.25,
+      "ka_fast_h_inv": 0.001925,
+      "ka_slow_h_inv": 0.000192,
+      "ester_conversion_factor": 1.56,
+      "f_e_renal": 0.59,
+      "hepatic_scaling_child_pugh": [
+        1.0,
+        1.0,
+        1.0,
+        0.9
+      ],
+      "EC50_ng_ml": 11.1,
+      "EC50_confidence": "HIGH (direct human PET)"
+    },
+    "oral_olanzapine": {
+      "name": "Oral Olanzapine",
+      "active_moiety": "olanzapine",
+      "model": "1-cpt first-order with CYP1A2 covariates (NDA 20-595 PopPK)",
+      "F": 1.0,
+      "Vd_F_L": 660.0,
+      "CL_F_baseline_female_nonsmoker_L_h": 13.6,
+      "CL_F_add_male_L_h": 4.0,
+      "CL_F_add_smoker_L_h": 4.5,
+      "ka_h_inv": 0.543,
+      "ester_conversion_factor": 1.0,
+      "f_e_renal": 0.01,
+      "hepatic_scaling_child_pugh": [
+        1.0,
+        0.8,
+        0.55,
+        0.4
+      ],
+      "EC50_ng_ml": 22.3,
+      "EC50_confidence": "HIGH (meta-analysis of human PET PD data: 22.32 ng/mL)"
+    },
+    "droperidol_im": {
+      "name": "Droperidol IM (Acute Bolus)",
+      "active_moiety": "droperidol",
+      "model": "1-cpt rapid IM absorption",
+      "F": 1.0,
+      "Vd_L": 73.6,
+      "t_half_elim_h": 3.0,
+      "t_half_abs_h": 0.08,
+      "ester_conversion_factor": 1.0,
+      "f_e_renal": 0.01,
+      "hepatic_scaling_child_pugh": [
+        1.0,
+        0.9,
+        0.7,
+        0.5
+      ],
+      "EC50_ng_ml": 0.8,
+      "EC50_confidence": "MODERATE-HIGH (0.4-1.0 ng/mL butyrophenone PET equivalency)"
+    },
+    "quetiapine_ir": {
+      "name": "Quetiapine IR (Oral)",
+      "active_moiety": "quetiapine",
+      "model": "1-cpt rapid CYP3A4 hit-and-run",
+      "F": 1.0,
+      "Vd_L": 700.0,
+      "t_half_elim_h": 6.5,
+      "t_half_abs_h": 0.5,
+      "ester_conversion_factor": 1.0,
+      "f_e_renal": 0.01,
+      "hepatic_scaling_child_pugh": [
+        1.0,
+        0.75,
+        0.7,
+        0.5
+      ],
+      "EC50_ng_ml": 29.7,
+      "EC50_confidence": "MODERATE-HIGH (striatal PET range 15.6-37.1 ng/mL; kiss-and-run)"
+    }
+  }
+}
