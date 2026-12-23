@@ -8,6 +8,7 @@
 //      for hyperbolic taper and cross-switch visual analysis (PMC11401015, PMC12451532).
 
 import { singleDoseConcentration, buildAdaptiveGrid } from './pk_solver.mjs';
+import { recordIncident, checkSimulation, SEVERITY, CODE } from './incident_log.mjs';
 
 const Z_90 = 1.6448536269514722; // 5th / 95th percentile two-sided 90% PI
 
@@ -73,15 +74,48 @@ export function runFullSimulation(doses, library, cov = {}, durationWeeks = 12, 
         };
     }
 
-    const enriched = doses
-        .map(d => ({
-            ...d,
-            form: library.formulations[d.formulationKey],
-            route: library.formulations[d.formulationKey]?.route || 'PO'
-        }))
+    const mapped = doses.map(d => ({
+        ...d,
+        form: library.formulations[d.formulationKey],
+        route: library.formulations[d.formulationKey]?.route || 'PO'
+    }));
+
+    // A dose with an unrecognised formulation, or a non-positive amount, is dropped here. The chart
+    // then renders perfectly while leaving one of the patient's drugs out of it, which is more
+    // dangerous than failing outright — so every drop is recorded.
+    for (const d of mapped) {
+        if (!d.form) {
+            recordIncident({
+                severity: SEVERITY.DEGRADED, code: CODE.SIM_UNKNOWN_FORMULATION,
+                message: `Dose ignored: no formulation "${d.formulationKey}" in the library, so this drug is missing from the chart`,
+                context: { formulationKey: String(d.formulationKey), doseMg: d.doseMg }
+            });
+        } else if (!(d.doseMg > 0)) {
+            recordIncident({
+                severity: SEVERITY.DEGRADED, code: CODE.SIM_UNKNOWN_FORMULATION,
+                message: 'Dose ignored: the amount is not a positive number, so this dose is missing from the chart',
+                context: { formulationKey: String(d.formulationKey), doseMg: String(d.doseMg) }
+            });
+        }
+    }
+
+    const enriched = mapped
         .filter(d => d.form && d.doseMg > 0)
         .sort((a, b) => a.timestampMs - b.timestampMs);
 
+    // Every dose was dropped. This previously read enriched[0].timestampMs and threw a TypeError,
+    // blanking the page with no explanation.
+    if (enriched.length === 0) {
+        recordIncident({
+            severity: SEVERITY.ERROR, code: CODE.SIM_ALL_DOSES_DROPPED,
+            message: `All ${doses.length} dose(s) were unusable, so there is nothing to plot`,
+            context: { doseCount: doses.length, keys: doses.map(d => String(d.formulationKey)) }
+        });
+        return runFullSimulation([], library, cov, durationWeeks);
+    }
+
+    // The first dose, as a separate name from the window's startMs below: historical doses move the
+    // display window toward "now", so startMs can sit later than the first dose.
     const firstMs = enriched[0].timestampMs;
     const durationHours = Math.max(24, durationWeeks * 7 * 24);
     const durationMs = durationHours * 3600000;
@@ -197,7 +231,7 @@ export function runFullSimulation(doses, library, cov = {}, durationWeeks = 12, 
     const validRodoc = rodocPerMonth.filter(v => v !== null && Number.isFinite(v));
     const minRodocMonth = validRodoc.length ? Math.min(...validRodoc) : 0;
 
-    return {
+    const result = {
         startMs,
         hours,
         timestampsMs,
@@ -217,4 +251,10 @@ export function runFullSimulation(doses, library, cov = {}, durationWeeks = 12, 
             activeMoieties
         }
     };
+
+    // Check what is about to be handed to the charts. A value that is not a number, or an occupancy
+    // outside 0-100, still draws as a line; this is the only thing that would notice.
+    checkSimulation(result, { formulations: enriched.map(d => d.formulationKey), weeks: durationWeeks });
+
+    return result;
 }

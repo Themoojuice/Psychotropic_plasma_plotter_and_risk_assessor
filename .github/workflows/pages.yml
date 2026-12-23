@@ -31,13 +31,27 @@ jobs:
       - name: Verify PK/PD calibration anchors
         run: python3 tests/verify_anchors.py
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Engine, legacy-parity, regression-lock, anchor and integrity tests
+        run: node --test
+
+      # Publish only what the browser needs. legacy/ holds the archived first-generation tools,
+      # one of which produces the diagnostic and directive output AGENTS.md section 1 forbids;
+      # it must not be reachable from the live site. See docs/ARCHITECTURE.md, "Publishing".
+      - name: Stage runtime files only
+        run: node tools/stage_site.mjs
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
       - name: Upload static site artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: "."
+          path: "_site"
 
   deploy:
     environment:

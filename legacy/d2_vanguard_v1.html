@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>The D2 Vanguard — Polypharmacy Striatal D2 Occupancy &amp; EPSE Risk Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+    <style>
+        body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-14">
+
+<!-- NON-DISMISSIBLE NMS CRITICAL INTERRUPT BANNER -->
+<div id="nms-critical-overlay" class="hidden sticky top-0 z-50 bg-red-700 border-b-4 border-red-300 text-white px-4 py-3 shadow-2xl">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="text-sm font-bold">
+            CRITICAL ALERT: Calculated D2 Occupancy (&gt;85%) + Lead-Pipe Rigidity strongly suggests Neuroleptic Malignant Syndrome (NMS). Immediate cessation of all D2 antagonists is indicated. Escalate to ICU/medical review, check CK/FBC/UEC/vitals, consider supportive cooling &amp; dopaminergic rescue protocols.
+        </div>
+    </div>
+</div>
+
+<div class="max-w-7xl mx-auto px-3 sm:px-6 py-5">
+    <header class="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-5 border-b border-slate-800 pb-4">
+        <div>
+            <div class="text-xs font-bold uppercase tracking-widest text-cyan-400">Clinical Pharmacometrics Decision Support</div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">The D2 Vanguard <span class="text-slate-400 font-normal text-lg">v1.0</span></h1>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">Unified Bateman PK + Extended Michaelis-Menten Competitive D2 Binding + Organ Dysfunction &amp; Phenotypic Risk Guardrails</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <button id="preset-poly-acute" class="px-3 py-1.5 rounded-lg bg-rose-900/60 hover:bg-rose-800 border border-rose-500/50 text-xs font-semibold text-rose-100">
+                Preset: PP1M + IM Droperidol + Quetiapine
+            </button>
+            <button id="preset-renal-trap" class="px-3 py-1.5 rounded-lg bg-amber-900/60 hover:bg-amber-800 border border-amber-500/50 text-xs font-semibold text-amber-100">
+                Preset: Renal Impairment (eGFR 35) PP1M
+            </button>
+            <button id="preset-zuclo-olanz" class="px-3 py-1.5 rounded-lg bg-indigo-900/60 hover:bg-indigo-800 border border-indigo-500/50 text-xs font-semibold text-indigo-100">
+                Preset: Acuphase + Oral Olanzapine
+            </button>
+        </div>
+    </header>
+
+    <!-- Zuclopenthixol Proxy EC50 Warning Banner -->
+    <div id="zuclo-proxy-warning" class="hidden mb-4 p-3 rounded-xl bg-amber-950/70 border border-amber-500/60 text-amber-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+            <strong>LOW-CONFIDENCE PD PROXY WARNING:</strong> Zuclopenthixol uses an interim flupentixol-derived EC50 (~0.7 ng/mL; Nyberg 1995 lacked paired plasma data). Interpret combined D2 occupancy with caution or switch to PK-only degradation.
+        </div>
+        <label class="inline-flex items-center gap-1.5 shrink-0 font-semibold text-amber-100 cursor-pointer">
+            <input type="checkbox" id="exclude-zuclo-pd" class="rounded">
+            Exclude Zuclo from D2 PD (Graceful Degradation)
+        </label>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- MAIN CHART & STATUS COLUMN -->
+        <div class="lg:col-span-8 lg:order-2 space-y-4">
+            <!-- Reactive Clinical Status Assessment Box -->
+            <div id="status-assessment-box" class="rounded-xl border p-4 bg-slate-900 border-slate-700">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <div class="text-[11px] uppercase font-bold tracking-wider text-slate-400">Peak &amp; Current Assessment</div>
+                        <div id="status-headline" class="text-lg font-bold text-white mt-0.5">Add doses or load a clinical preset</div>
+                    </div>
+                    <div class="flex items-center gap-3 text-right">
+                        <div>
+                            <div class="text-[11px] text-slate-400 uppercase">Current D2 Occ</div>
+                            <div id="metric-now-occ" class="text-xl font-extrabold text-cyan-400">—</div>
+                        </div>
+                        <div>
+                            <div class="text-[11px] text-slate-400 uppercase">Peak D2 Occ</div>
+                            <div id="metric-peak-occ" class="text-xl font-extrabold text-white">—</div>
+                        </div>
+                        <div>
+                            <div class="text-[11px] text-slate-400 uppercase">Active Danger Floor</div>
+                            <div id="metric-danger-floor" class="text-xl font-extrabold text-rose-400">80%</div>
+                        </div>
+                    </div>
+                </div>
+                <div id="clinical-feedback-lines" class="mt-2.5 space-y-1 text-xs"></div>
+            </div>
+
+            <!-- Chart Container -->
+            <div class="bg-slate-900 rounded-xl border border-slate-800 p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <button id="view-d2" class="px-3 py-1.5 rounded-lg bg-cyan-600 text-white text-xs font-bold">Net D2 Occupancy (%)</button>
+                        <button id="view-pk" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-bold">Plasma Concentrations (ng/mL)</button>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="text-slate-400">Window:</span>
+                        <select id="window-days" class="bg-slate-800 border border-slate-700 rounded-md px-2 py-1 text-xs text-white">
+                            <option value="3">72 hours (Acute)</option>
+                            <option value="7">7 days</option>
+                            <option value="14" selected>14 days</option>
+                            <option value="42">6 weeks</option>
+                            <option value="84">12 weeks</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="relative h-[380px] sm:h-[460px]">
+                    <canvas id="vanguardChart"></canvas>
+                </div>
+            </div>
+
+            <!-- EMR Clinical Documentation Generator -->
+            <div class="bg-slate-900 rounded-xl border border-slate-800 p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-cyan-400">EMR Clinical Note Summary (Copy-Ready)</h2>
+                    <button id="copy-emr-btn" class="px-3 py-1 rounded-md bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold">Copy to Clipboard</button>
+                </div>
+                <pre id="emr-output" class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-300 whitespace-pre-wrap font-mono overflow-x-auto"></pre>
+            </div>
+
+            <!-- Pharmacometric Justification Panel -->
+            <details class="bg-slate-900 rounded-xl border border-slate-800 p-4 text-xs text-slate-300">
+                <summary class="cursor-pointer font-bold text-slate-100">Pharmacometric Model Equations &amp; Justification Panel</summary>
+                <div class="mt-3 space-y-2 leading-relaxed">
+                    <p><strong>1. Competitive D2 Occupancy (Extended Michaelis-Menten):</strong> Occ_net(t) = 100 &times; (&Sigma; C_i(t) / EC50_i) / (1 + &Sigma; C_i(t) / EC50_i). Bounded strictly below 100%, properly weighting high-affinity antagonists (Droperidol EC50 0.8 ng/mL, Paliperidone 11.1 ng/mL) against low-affinity kiss-and-run agents (Quetiapine EC50 29.7 ng/mL).</p>
+                    <p><strong>2. Renal eGFR Scaling:</strong> CL_adj = CL_base &times; [1 &minus; f_e &times; (1 &minus; eGFR / 120)]. Paliperidone/Risperidone active moiety uses f_e = 0.59; hepatically cleared agents (Olanzapine, Quetiapine, Droperidol) use f_e = 0.01.</p>
+                    <p><strong>3. Hepatic Child-Pugh Scaling:</strong> Multiplies Ke via drug-specific Child-Pugh arrays (e.g., Olanzapine [1.0, 0.80, 0.55, 0.40]; Quetiapine [1.0, 0.75, 0.70, 0.50]).</p>
+                    <p><strong>4. Phenotypic Modifiers:</strong> Chronic D2 sensitisation shifts the EPSE/Akathisia danger floor from 80% down to 65% without distorting intrinsic drug EC50s. Concurrent Diazepam (GABA-A PAM) shifts the visual phenotypic symptom threshold +10% while keeping underlying D2 saturation curve untouched.</p>
+                </div>
+            </details>
+        </div>
+
+        <!-- CONTROLS COLUMN -->
+        <div class="lg:col-span-4 lg:order-1 space-y-4">
+            <!-- Patient Physiology & Phenotypic Guardrails -->
+            <div class="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-3">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-cyan-400 border-b border-slate-800 pb-2">1. Patient Physiology &amp; Covariates</h2>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="input-egfr" class="block text-xs text-slate-300 font-semibold mb-1">eGFR (mL/min)</label>
+                        <input type="number" id="input-egfr" value="90" min="5" max="150" class="w-full p-2 text-sm bg-slate-950 border border-slate-700 rounded-lg text-white">
+                    </div>
+                    <div>
+                        <label for="input-childpugh" class="block text-xs text-slate-300 font-semibold mb-1">Hepatic (Child-Pugh)</label>
+                        <select id="input-childpugh" class="w-full p-2 text-sm bg-slate-950 border border-slate-700 rounded-lg text-white">
+                            <option value="0">Normal</option>
+                            <option value="1">Mild (Class A)</option>
+                            <option value="2">Moderate (Class B)</option>
+                            <option value="3">Severe (Class C)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs pt-1">
+                    <label class="flex items-center gap-2 cursor-pointer text-slate-300">
+                        <input type="checkbox" id="cov-male" class="rounded"> Male (+4.0 L/h Olanz)
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer text-slate-300">
+                        <input type="checkbox" id="cov-smoker" class="rounded"> Smoker (+4.5 L/h Olanz)
+                    </label>
+                </div>
+
+                <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400 border-t border-slate-800 pt-3">2. Phenotypic Feedback &amp; Modifiers</h3>
+                <div class="space-y-2 text-xs">
+                    <label class="flex items-start gap-2 cursor-pointer p-2 rounded-lg bg-slate-950 border border-slate-800">
+                        <input type="checkbox" id="mod-sensitized" class="mt-0.5 rounded">
+                        <span><strong>Chronic D2 Sensitisation</strong> (long-term antipsychotic exposure &rarr; shifts danger zone to &gt;65%)</span>
+                    </label>
+                    <label class="flex items-start gap-2 cursor-pointer p-2 rounded-lg bg-slate-950 border border-slate-800">
+                        <input type="checkbox" id="mod-diazepam" class="mt-0.5 rounded">
+                        <span><strong>Concurrent Diazepam / Benzodiazepine</strong> (masks phenotypic EPS +10% without reducing receptor blockade)</span>
+                    </label>
+                    <label class="flex items-start gap-2 cursor-pointer p-2 rounded-lg bg-slate-950 border border-amber-900/50">
+                        <input type="checkbox" id="sign-akathisia" class="mt-0.5 rounded">
+                        <span class="text-amber-200"><strong>Distressing Inner Restlessness (Akathisia)</strong></span>
+                    </label>
+                    <label class="flex items-start gap-2 cursor-pointer p-2 rounded-lg bg-rose-950/40 border border-rose-800/60">
+                        <input type="checkbox" id="sign-rigidity" class="mt-0.5 rounded">
+                        <span class="text-rose-200"><strong>Severe Lead-Pipe Rigidity (NMS Interrupt)</strong></span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Add Medication Event -->
+            <div class="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-3">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-cyan-400 border-b border-slate-800 pb-2">3. Administration Ledger</h2>
+                <div>
+                    <label for="drug-select" class="block text-xs text-slate-300 font-semibold mb-1">Agent / Formulation</label>
+                    <select id="drug-select" class="w-full p-2 text-sm bg-slate-950 border border-slate-700 rounded-lg text-white">
+                        <option value="pp1m">Paliperidone 1-Month (Invega Sustenna — palmitate mg)</option>
+                        <option value="pp3m">Paliperidone 3-Month (Invega Trinza — palmitate mg)</option>
+                        <option value="pp6m">Paliperidone 6-Month (Invega Hafyera — palmitate mg)</option>
+                        <option value="oral_risperidone">Oral Risperidone (mg)</option>
+                        <option value="oral_olanzapine">Oral Olanzapine (mg)</option>
+                        <option value="droperidol_im">IM Droperidol (Acute Bolus mg)</option>
+                        <option value="quetiapine_ir">IR Quetiapine (Oral mg)</option>
+                        <option value="zuclo_acetate">Zuclopenthixol Acetate (Acuphase IM mg) [Proxy EC50]</option>
+                        <option value="zuclo_decanoate">Zuclopenthixol Decanoate (Depot IM mg) [Proxy EC50]</option>
+                        <option value="zuclo_oral">Zuclopenthixol Oral (Tablet mg) [Proxy EC50]</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label for="dose-mg" class="block text-xs text-slate-300 font-semibold mb-1">Dose (mg)</label>
+                        <input type="number" id="dose-mg" value="156" step="any" min="0.5" class="w-full p-2 text-sm bg-slate-950 border border-slate-700 rounded-lg text-white">
+                    </div>
+                    <div>
+                        <label for="offset-hours" class="block text-xs text-slate-300 font-semibold mb-1">Hours vs Now (e.g. -24, 0)</label>
+                        <input type="number" id="offset-hours" value="0" step="1" class="w-full p-2 text-sm bg-slate-950 border border-slate-700 rounded-lg text-white">
+                    </div>
+                </div>
+                <button id="add-dose-btn" class="w-full py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm transition">+ Add Medication Event</button>
+
+                <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+                    <span class="text-xs font-semibold text-slate-400">Active Ledger</span>
+                    <button id="clear-btn" class="text-xs font-semibold text-rose-400 hover:text-rose-300">Clear All</button>
+                </div>
+                <div id="ledger-list" class="space-y-1.5 max-h-56 overflow-y-auto text-xs"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(() => {
+    const LN2 = Math.LN2;
+    const NOW_MS = Date.now();
+
+    // Immutable Pharmacological Database (consolidated from Drive specs + Paliplotter final)
+    const DRUG_LIBRARY = {
+        oral_risperidone: {
+            label: 'Oral Risperidone', moiety: 'paliperidone_active_moiety', moietyLabel: 'Paliperidone Active Moiety',
+            F: 0.70, Vd: 105, CL: 3.64, ka: 1.7, esterFactor: 1.0,
+            EC50: 11.1, f_e: 0.59, hepatic: [1.0, 1.0, 0.90, 0.75], defaultDose: 4, color: '#38bdf8'
+        },
+        pp1m: {
+            label: 'PP1M (Sustenna)', moiety: 'paliperidone_active_moiety', moietyLabel: 'Paliperidone Active Moiety',
+            F: 1.0, Vd: 1960, CL: 3.90, fast_fraction: 0.20, ka_fast: 0.0288, ka_slow: 0.00144, esterFactor: 1.56,
+            EC50: 11.1, f_e: 0.59, hepatic: [1.0, 1.0, 1.0, 0.90], defaultDose: 156, color: '#2dd4bf'
+        },
+        pp3m: {
+            label: 'PP3M (Trinza)', moiety: 'paliperidone_active_moiety', moietyLabel: 'Paliperidone Active Moiety',
+            F: 1.0, Vd: 1960, CL: 3.90, fast_fraction: 0.209, ka_fast: 0.004125, ka_slow: 0.000262, esterFactor: 1.56,
+            EC50: 11.1, f_e: 0.59, hepatic: [1.0, 1.0, 1.0, 0.90], defaultDose: 410, color: '#818cf8'
+        },
+        pp6m: {
+            label: 'PP6M (Hafyera)', moiety: 'paliperidone_active_moiety', moietyLabel: 'Paliperidone Active Moiety',
+            F: 1.0, Vd: 1960, CL: 3.90, fast_fraction: 0.25, ka_fast: 0.001925, ka_slow: 0.000192, esterFactor: 1.56,
+            EC50: 11.1, f_e: 0.59, hepatic: [1.0, 1.0, 1.0, 0.90], defaultDose: 1092, color: '#c084fc'
+        },
+        oral_olanzapine: {
+            label: 'Oral Olanzapine', moiety: 'olanzapine', moietyLabel: 'Olanzapine',
+            F: 1.0, Vd: 660, CL: 13.6, ka: 0.543, esterFactor: 1.0,
+            EC50: 22.3, f_e: 0.01, hepatic: [1.0, 0.80, 0.55, 0.40], defaultDose: 10, color: '#34d399'
+        },
+        droperidol_im: {
+            label: 'IM Droperidol', moiety: 'droperidol', moietyLabel: 'Droperidol',
+            F: 1.0, Vd: 73.6, t_half_elim: 3.0, t_half_abs: 0.08, esterFactor: 1.0,
+            EC50: 0.8, f_e: 0.01, hepatic: [1.0, 0.90, 0.70, 0.50], defaultDose: 10, color: '#fb7185'
+        },
+        quetiapine_ir: {
+            label: 'IR Quetiapine', moiety: 'quetiapine', moietyLabel: 'Quetiapine',
+            F: 1.0, Vd: 700, t_half_elim: 6.5, t_half_abs: 0.5, esterFactor: 1.0,
+            EC50: 29.7, f_e: 0.01, hepatic: [1.0, 0.75, 0.70, 0.50], defaultDose: 100, color: '#fbbf24'
+        },
+        zuclo_acetate: {
+            label: 'Zuclo Acetate (Acuphase)', moiety: 'zuclopenthixol', moietyLabel: 'Zuclopenthixol',
+            F: 1.0, Vd: 870, t_half_elim: 30.0, t_half_abs: 24.0, esterFactor: 1.105,
+            EC50: 0.7, proxyPD: true, f_e: 0.10, hepatic: [1.0, 0.75, 0.50, 0.35], defaultDose: 100, color: '#f97316'
+        },
+        zuclo_decanoate: {
+            label: 'Zuclo Decanoate (Depot)', moiety: 'zuclopenthixol', moietyLabel: 'Zuclopenthixol',
+            F: 0.60, Vd: 1400, t_half_elim: 72.0, t_half_abs: 456.0, esterFactor: 1.0,
+            EC50: 0.7, proxyPD: true, f_e: 0.10, hepatic: [1.0, 0.75, 0.50, 0.35], defaultDose: 200, color: '#ea580c'
+        },
+        zuclo_oral: {
+            label: 'Zuclo Oral', moiety: 'zuclopenthixol', moietyLabel: 'Zuclopenthixol',
+            F: 0.47, Vd: 870, t_half_elim: 20.0, t_half_abs: 1.5, esterFactor: 1.0,
+            EC50: 0.7, proxyPD: true, f_e: 0.10, hepatic: [1.0, 0.75, 0.50, 0.35], defaultDose: 20, color: '#fdba74'
+        }
+    };
+
+    const MOIETY_EC50 = {
+        paliperidone_active_moiety: 11.1,
+        olanzapine: 22.3,
+        droperidol: 0.8,
+        quetiapine: 29.7,
+        zuclopenthixol: 0.7
+    };
+
+    // Unidirectional Reactive State
+    const PATIENT_STATE = {
+        eGFR: 90,
+        childPughIdx: 0,
+        male: false,
+        smoker: false,
+        chronicSensitization: false,
+        diazepamActive: false,
+        akathisiaPresent: false,
+        rigidityPresent: false,
+        excludeZucloPD: false,
+        viewMode: 'd2', // 'd2' or 'pk'
+        windowDays: 14
+    };
+
+    let DOSE_HISTORY = [];
+    let chart = null;
+    const el = id => document.getElementById(id);
+
+    function adjustedKe(drugKey) {
+        const d = DRUG_LIBRARY[drugKey];
+        let baseKe;
+        if (drugKey === 'oral_olanzapine') {
+            const cl = d.CL + (PATIENT_STATE.male ? 4.0 : 0) + (PATIENT_STATE.smoker ? 4.5 : 0);
+            baseKe = cl / d.Vd;
+        } else if (d.CL !== undefined) {
+            baseKe = d.CL / d.Vd;
+        } else {
+            baseKe = LN2 / d.t_half_elim;
+        }
+
+        // Renal scaling (eGFR baseline 120 mL/min)
+        const egfr = Math.max(5, Math.min(150, PATIENT_STATE.eGFR));
+        const renalFactor = Math.max(0.1, 1 - d.f_e * (1 - egfr / 120));
+
+        // Hepatic scaling (Child-Pugh index 0..3)
+        const hepaticFactor = d.hepatic[PATIENT_STATE.childPughIdx] ?? 1.0;
+
+        return baseKe * renalFactor * hepaticFactor;
+    }
+
+    function batemanOneCpt(t_h, activeDoseMg, F, Vd, Ka, Ke) {
+        if (t_h <= 0) return 0;
+        const doseNg = activeDoseMg * 1e6;
+        if (Math.abs(Ka - Ke) < 1e-9) {
+            return (F * Ka * doseNg / (Vd * 1000)) * t_h * Math.exp(-Ke * t_h);
+        }
+        const c = (F * Ka * doseNg) / (Vd * 1000 * (Ka - Ke)) * (Math.exp(-Ke * t_h) - Math.exp(-Ka * t_h));
+        return c > 0 && Number.isFinite(c) ? c : 0;
+    }
+
+    function doseConcentrationAt(t_h, doseEvent) {
+        if (t_h <= 0) return 0;
+        const d = DRUG_LIBRARY[doseEvent.drugKey];
+        const activeMg = doseEvent.doseMg / d.esterFactor;
+        const Ke = adjustedKe(doseEvent.drugKey);
+
+        if (d.fast_fraction !== undefined) {
+            const cFast = batemanOneCpt(t_h, activeMg * d.fast_fraction, d.F, d.Vd, d.ka_fast, Ke);
+            const cSlow = batemanOneCpt(t_h, activeMg * (1 - d.fast_fraction), d.F, d.Vd, d.ka_slow, Ke);
+            return cFast + cSlow;
+        }
+        const Ka = d.ka !== undefined ? d.ka : (LN2 / d.t_half_abs);
+        return batemanOneCpt(t_h, activeMg, d.F, d.Vd, Ka, Ke);
+    }
+
+    // Pure Mathematical Engine
+    function runSimulation() {
+        const windowH = PATIENT_STATE.windowDays * 24;
+        const startH = -Math.min(48, windowH * 0.25);
+        const endH = windowH + startH;
+
+        // Adaptive time-stepping around every dose event to capture acute droperidol/quetiapine spikes
+        const tSet = new Set([0]);
+        for (let i = 0; i <= 260; i++) {
+            tSet.add(Number((startH + (i / 260) * windowH).toFixed(3)));
+        }
+        for (const ev of DOSE_HISTORY) {
+            const deltas = [0, 0.08, 0.16, 0.25, 0.5, 1, 2, 3, 4, 6, 8, 12, 18, 24, 36, 48, 72];
+            for (const dt of deltas) {
+                const h = ev.offsetHours + dt;
+                if (h >= startH && h <= endH) tSet.add(Number(h.toFixed(3)));
+            }
+        }
+        const hours = Array.from(tSet).sort((a, b) => a - b);
+        const labels = hours.map(h => new Date(NOW_MS + h * 3600000));
+
+        const moietySeries = {};
+        const occSeries = [];
+        let nowOcc = 0;
+        let nowMoieties = {};
+
+        for (let i = 0; i < hours.length; i++) {
+            const h = hours[i];
+            const activeConc = {};
+            for (const ev of DOSE_HISTORY) {
+                const c = doseConcentrationAt(h - ev.offsetHours, ev);
+                const m = DRUG_LIBRARY[ev.drugKey].moiety;
+                activeConc[m] = (activeConc[m] || 0) + c;
+            }
+
+            let sigma = 0;
+            for (const [m, c] of Object.entries(activeConc)) {
+                if (!moietySeries[m]) moietySeries[m] = new Array(hours.length).fill(0);
+                moietySeries[m][i] = c;
+                if (m === 'zuclopenthixol' && PATIENT_STATE.excludeZucloPD) continue;
+                sigma += c / MOIETY_EC50[m];
+            }
+            const occ = 100 * (sigma / (1 + sigma));
+            occSeries.push(occ);
+
+            if (Math.abs(h) < 1e-4) {
+                nowOcc = occ;
+                nowMoieties = activeConc;
+            }
+        }
+
+        const peakOcc = occSeries.length ? Math.max(...occSeries) : 0;
+        return { hours, labels, moietySeries, occSeries, nowOcc, peakOcc, nowMoieties };
+    }
+
+    function render() {
+        try {
+            renderLedger();
+            const hasZuclo = DOSE_HISTORY.some(e => DRUG_LIBRARY[e.drugKey].proxyPD);
+            el('zuclo-proxy-warning').classList.toggle('hidden', !hasZuclo);
+
+            const sim = runSimulation();
+
+            // Dynamic risk thresholds
+            let dangerFloor = PATIENT_STATE.chronicSensitization ? 65 : 80;
+            if (PATIENT_STATE.diazepamActive) dangerFloor = Math.min(95, dangerFloor + 10);
+
+            el('metric-now-occ').textContent = DOSE_HISTORY.length ? `${sim.nowOcc.toFixed(1)}%` : '—';
+            el('metric-peak-occ').textContent = DOSE_HISTORY.length ? `${sim.peakOcc.toFixed(1)}%` : '—';
+            el('metric-danger-floor').textContent = `${dangerFloor}%`;
+
+            // NMS Critical Interrupt
+            const triggerNMS = PATIENT_STATE.rigidityPresent && (sim.nowOcc > 85 || sim.peakOcc > 85);
+            el('nms-critical-overlay').classList.toggle('hidden', !triggerNMS);
+
+            // Clinical feedback lines
+            const fb = [];
+            if (!DOSE_HISTORY.length) {
+                el('status-headline').textContent = 'No active medications in ledger';
+            } else if (sim.peakOcc >= 85) {
+                el('status-headline').textContent = 'HIGH TOXICITY / EPSE / NMS SATURATION ZONE';
+                el('status-assessment-box').className = 'rounded-xl border p-4 bg-rose-950/50 border-rose-500/70';
+            } else if (sim.peakOcc >= dangerFloor) {
+                el('status-headline').textContent = 'SUPRATHERAPEUTIC — ELEVATED EPSE / AKATHISIA RISK';
+                el('status-assessment-box').className = 'rounded-xl border p-4 bg-amber-950/50 border-amber-500/70';
+            } else if (sim.peakOcc >= 65) {
+                el('status-headline').textContent = 'WITHIN THERAPEUTIC TARGET WINDOW (65–80%)';
+                el('status-assessment-box').className = 'rounded-xl border p-4 bg-emerald-950/40 border-emerald-500/60';
+            } else {
+                el('status-headline').textContent = 'BELOW TYPICAL ANTIPSYCHOTIC EFFICACY FLOOR (<65%)';
+                el('status-assessment-box').className = 'rounded-xl border p-4 bg-slate-900 border-slate-700';
+            }
+
+            if (PATIENT_STATE.chronicSensitization) {
+                fb.push('<div class="text-amber-300">• Chronic D2 Sensitisation active: EPSE risk floor lowered from 80% to 65% (D2High receptor upregulation).</div>');
+            }
+            if (PATIENT_STATE.diazepamActive) {
+                fb.push('<div class="text-cyan-300">• Concurrent Benzodiazepine active: Phenotypic EPS threshold shifted +10% (masked). Underlying striatal blockade unchanged — watch for rebound EPS/akathisia on wear-off.</div>');
+            }
+            if (PATIENT_STATE.akathisiaPresent && DOSE_HISTORY.length) {
+                if (sim.nowOcc > 75) {
+                    fb.push('<div class="text-emerald-300">✓ Akathisia Concordance: Symptoms consistent with calculated current receptor saturation (&gt;75%). Consider reducing high-affinity adjuncts (e.g. Droperidol).</div>');
+                } else if (sim.nowOcc < 60) {
+                    fb.push('<div class="text-amber-300">⚠ Akathisia Discordance: Calculated current occupancy (&lt;60%) is low for typical D2-driven akathisia. Evaluate anxiety, withdrawal, or unrecorded doses.</div>');
+                } else {
+                    fb.push('<div class="text-slate-300">• Akathisia present in intermediate occupancy zone (60–75%); correlate with sensitisation history.</div>');
+                }
+            }
+            if (PATIENT_STATE.rigidityPresent && !triggerNMS && DOSE_HISTORY.length) {
+                fb.push('<div class="text-rose-300">⚠ Lead-Pipe Rigidity flagged (calculated occupancy ≤85%): Still evaluate urgently for NMS, serotonin syndrome, catatonia, or unrecorded D2 exposure.</div>');
+            }
+            el('clinical-feedback-lines').innerHTML = fb.join('');
+
+            // Update Chart
+            const datasets = [];
+            const annotations = {
+                nowLine: {
+                    type: 'line',
+                    xMin: new Date(NOW_MS),
+                    xMax: new Date(NOW_MS),
+                    borderColor: 'rgba(56, 189, 248, 0.8)',
+                    borderWidth: 1.5,
+                    borderDash: [4, 4],
+                    label: { display: true, content: 'NOW', position: 'start', backgroundColor: '#0284c7', color: '#fff', font: { size: 10, weight: 'bold' } }
+                }
+            };
+
+            if (PATIENT_STATE.viewMode === 'd2') {
+                datasets.push({
+                    label: 'Net Competitive Striatal D2 Occupancy (%)',
+                    data: sim.occSeries,
+                    borderColor: '#22d3ee',
+                    backgroundColor: 'rgba(34, 211, 238, 0.12)',
+                    fill: true,
+                    borderWidth: 3,
+                    pointRadius: 0,
+                    tension: 0.12
+                });
+
+                annotations.therapeutic = {
+                    type: 'box', yMin: 65, yMax: Math.max(65, dangerFloor),
+                    backgroundColor: 'rgba(16, 185, 129, 0.14)', borderColor: 'rgba(16, 185, 129, 0.4)', borderWidth: 1,
+                    label: { display: true, content: 'Therapeutic Window', position: { x: 'end', y: 'center' }, color: '#6ee7b7', font: { size: 10 } }
+                };
+                annotations.epseZone = {
+                    type: 'box', yMin: dangerFloor, yMax: 100,
+                    backgroundColor: PATIENT_STATE.rigidityPresent ? 'rgba(220, 38, 38, 0.28)' : 'rgba(244, 63, 94, 0.18)',
+                    borderColor: 'rgba(244, 63, 94, 0.6)', borderWidth: 1,
+                    label: { display: true, content: `EPSE / Akathisia Danger Zone (>${dangerFloor}%)`, position: { x: 'end', y: 'start' }, color: '#fda4af', font: { size: 10, weight: 'bold' } }
+                };
+                if (PATIENT_STATE.rigidityPresent) {
+                    annotations.nmsZone = {
+                        type: 'box', yMin: 85, yMax: 100,
+                        backgroundColor: 'rgba(185, 28, 28, 0.42)', borderColor: '#ef4444', borderWidth: 2,
+                        label: { display: true, content: 'NMS CRITICAL (>85%)', position: { x: 'start', y: 'center' }, color: '#fff', font: { size: 10, weight: 'bold' } }
+                    };
+                }
+                chart.options.scales.y.max = 100;
+                chart.options.scales.y.title.text = 'Striatal D2 Receptor Occupancy (%)';
+            } else {
+                const moietyColors = {
+                    paliperidone_active_moiety: '#38bdf8',
+                    olanzapine: '#34d399',
+                    droperidol: '#fb7185',
+                    quetiapine: '#fbbf24',
+                    zuclopenthixol: '#f97316'
+                };
+                for (const [m, arr] of Object.entries(sim.moietySeries)) {
+                    datasets.push({
+                        label: `${m} (ng/mL)`,
+                        data: arr,
+                        borderColor: moietyColors[m] || '#cbd5e1',
+                        borderWidth: 2.5,
+                        pointRadius: 0,
+                        tension: 0.12
+                    });
+                }
+                delete chart.options.scales.y.max;
+                chart.options.scales.y.title.text = 'Plasma Concentration (ng/mL)';
+            }
+
+            chart.data.labels = sim.labels;
+            chart.data.datasets = datasets;
+            chart.options.plugins.annotation.annotations = annotations;
+            chart.update();
+
+            // Update EMR Clinical Summary
+            const cpLabels = ['Normal', 'Child-Pugh A', 'Child-Pugh B', 'Child-Pugh C'];
+            const doseLines = DOSE_HISTORY.map(e => `  - ${DRUG_LIBRARY[e.drugKey].label} ${e.doseMg} mg (T${e.offsetHours >= 0 ? '+' : ''}${e.offsetHours}h)`).join('\n') || '  - None entered';
+            const concLines = Object.entries(sim.nowMoieties).map(([m, c]) => `  - ${m}: ${c.toFixed(1)} ng/mL`).join('\n') || '  - N/A';
+            el('emr-output').textContent =
+`D2 VANGUARD — POLYPHARMACY PK/PD RISK SUMMARY (Clinical Decision Support Estimate)
+Timestamp: ${new Date().toLocaleString('en-AU')}
+Physiology: eGFR ${PATIENT_STATE.eGFR} mL/min | Hepatic: ${cpLabels[PATIENT_STATE.childPughIdx]} | Sex/Smoke (Olanz): ${PATIENT_STATE.male ? 'M' : 'F'}/${PATIENT_STATE.smoker ? 'Smoker' : 'Non-smoker'}
+Modifiers: Chronic D2 Sensitisation=${PATIENT_STATE.chronicSensitization ? 'YES (floor 65%)' : 'No'} | Diazepam Masking=${PATIENT_STATE.diazepamActive ? 'YES (+10%)' : 'No'}
+Observed Signs: Akathisia=${PATIENT_STATE.akathisiaPresent ? 'PRESENT' : 'Absent'} | Lead-Pipe Rigidity=${PATIENT_STATE.rigidityPresent ? 'PRESENT' : 'Absent'}
+Modelled Regimen:
+${doseLines}
+Estimated Current Plasma Concentrations (T=0):
+${concLines}
+Estimated Net Striatal D2 Occupancy: Current ${sim.nowOcc.toFixed(1)}% | Window Peak ${sim.peakOcc.toFixed(1)}% (Active EPSE Threshold >${dangerFloor}%)
+${hasZuclo ? 'Note: Zuclopenthixol PD contribution uses flupentixol proxy EC50 (~0.7 ng/mL) — ' + (PATIENT_STATE.excludeZucloPD ? 'EXCLUDED from D2 curve.' : 'INCLUDED with caution.') : ''}
+${triggerNMS ? 'CRITICAL FLAG: Occupancy >85% + Lead-Pipe Rigidity -> Urgent NMS assessment & hold D2 antagonists.' : ''}
+Disclaimer: Theoretical PopPK/PD decision-support estimate; correlate with clinical examination and formal TDM.`;
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    function renderLedger() {
+        const box = el('ledger-list');
+        box.innerHTML = '';
+        if (!DOSE_HISTORY.length) {
+            box.innerHTML = '<div class="text-slate-500 text-center py-3">No medications added.</div>';
+            return;
+        }
+        DOSE_HISTORY.forEach((ev, idx) => {
+            const d = DRUG_LIBRARY[ev.drugKey];
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between p-2 rounded-lg bg-slate-950 border border-slate-800';
+            row.innerHTML = `
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${d.color}"></span>
+                    <div class="truncate">
+                        <span class="font-bold text-white">${ev.doseMg} mg</span>
+                        <span class="text-slate-300">${d.label}</span>
+                        <span class="text-cyan-400 ml-1">(T${ev.offsetHours >= 0 ? '+' : ''}${ev.offsetHours}h)</span>
+                    </div>
+                </div>
+                <button data-idx="${idx}" class="rm-ev text-slate-400 hover:text-rose-400 font-bold text-base px-1">&times;</button>`;
+            box.appendChild(row);
+        });
+    }
+
+    function initChart() {
+        chart = new Chart(el('vanguardChart').getContext('2d'), {
+            type: 'line',
+            data: { labels: [], datasets: [] },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    x: {
+                        type: 'time',
+                        grid: { color: 'rgba(148,163,184,0.12)' },
+                        ticks: { color: '#94a3b8' },
+                        time: { tooltipFormat: 'dd MMM HH:mm' }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        grid: { color: 'rgba(148,163,184,0.12)' },
+                        ticks: { color: '#94a3b8' },
+                        title: { display: true, text: 'Striatal D2 Receptor Occupancy (%)', color: '#cbd5e1' }
+                    }
+                },
+                plugins: {
+                    legend: { labels: { color: '#e2e8f0', font: { size: 11 } } },
+                    annotation: { annotations: {} }
+                }
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        initChart();
+
+        el('drug-select').addEventListener('change', e => {
+            el('dose-mg').value = DRUG_LIBRARY[e.target.value].defaultDose;
+        });
+
+        el('add-dose-btn').addEventListener('click', () => {
+            const drugKey = el('drug-select').value;
+            const doseMg = parseFloat(el('dose-mg').value);
+            const offsetHours = parseFloat(el('offset-hours').value);
+            if (!Number.isFinite(doseMg) || doseMg <= 0 || !Number.isFinite(offsetHours)) return;
+            DOSE_HISTORY.push({ drugKey, doseMg, offsetHours });
+            render();
+        });
+
+        el('ledger-list').addEventListener('click', e => {
+            if (e.target.classList.contains('rm-ev')) {
+                DOSE_HISTORY.splice(parseInt(e.target.dataset.idx, 10), 1);
+                render();
+            }
+        });
+
+        el('clear-btn').addEventListener('click', () => { DOSE_HISTORY = []; render(); });
+
+        el('input-egfr').addEventListener('input', e => { PATIENT_STATE.eGFR = parseFloat(e.target.value) || 90; render(); });
+        el('input-childpugh').addEventListener('change', e => { PATIENT_STATE.childPughIdx = parseInt(e.target.value, 10); render(); });
+        el('cov-male').addEventListener('change', e => { PATIENT_STATE.male = e.target.checked; render(); });
+        el('cov-smoker').addEventListener('change', e => { PATIENT_STATE.smoker = e.target.checked; render(); });
+        el('mod-sensitized').addEventListener('change', e => { PATIENT_STATE.chronicSensitization = e.target.checked; render(); });
+        el('mod-diazepam').addEventListener('change', e => { PATIENT_STATE.diazepamActive = e.target.checked; render(); });
+        el('sign-akathisia').addEventListener('change', e => { PATIENT_STATE.akathisiaPresent = e.target.checked; render(); });
+        el('sign-rigidity').addEventListener('change', e => { PATIENT_STATE.rigidityPresent = e.target.checked; render(); });
+        el('exclude-zuclo-pd').addEventListener('change', e => { PATIENT_STATE.excludeZucloPD = e.target.checked; render(); });
+        el('window-days').addEventListener('change', e => { PATIENT_STATE.windowDays = parseInt(e.target.value, 10); render(); });
+
+        el('view-d2').addEventListener('click', () => {
+            PATIENT_STATE.viewMode = 'd2';
+            el('view-d2').className = 'px-3 py-1.5 rounded-lg bg-cyan-600 text-white text-xs font-bold';
+            el('view-pk').className = 'px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-bold';
+            render();
+        });
+        el('view-pk').addEventListener('click', () => {
+            PATIENT_STATE.viewMode = 'pk';
+            el('view-pk').className = 'px-3 py-1.5 rounded-lg bg-cyan-600 text-white text-xs font-bold';
+            el('view-d2').className = 'px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-bold';
+            render();
+        });
+
+        el('copy-emr-btn').addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(el('emr-output').textContent);
+                el('copy-emr-btn').textContent = 'Copied!';
+                setTimeout(() => { el('copy-emr-btn').textContent = 'Copy to Clipboard'; }, 1800);
+            } catch {
+                el('copy-emr-btn').textContent = 'Select & Copy';
+            }
+        });
+
+        // Clinical Presets
+        el('preset-poly-acute').addEventListener('click', () => {
+            PATIENT_STATE.eGFR = 90; el('input-egfr').value = 90;
+            PATIENT_STATE.windowDays = 7; el('window-days').value = '7';
+            DOSE_HISTORY = [
+                { drugKey: 'pp1m', doseMg: 156, offsetHours: -336 },
+                { drugKey: 'pp1m', doseMg: 156, offsetHours: -1008 },
+                { drugKey: 'droperidol_im', doseMg: 10, offsetHours: 0 },
+                { drugKey: 'quetiapine_ir', doseMg: 100, offsetHours: 2 }
+            ];
+            render();
+        });
+
+        el('preset-renal-trap').addEventListener('click', () => {
+            PATIENT_STATE.eGFR = 35; el('input-egfr').value = 35;
+            PATIENT_STATE.windowDays = 42; el('window-days').value = '42';
+            DOSE_HISTORY = [
+                { drugKey: 'pp1m', doseMg: 234, offsetHours: -672 },
+                { drugKey: 'pp1m', doseMg: 156, offsetHours: -504 },
+                { drugKey: 'pp1m', doseMg: 156, offsetHours: 0 }
+            ];
+            render();
+        });
+
+        el('preset-zuclo-olanz').addEventListener('click', () => {
+            PATIENT_STATE.eGFR = 90; el('input-egfr').value = 90;
+            PATIENT_STATE.windowDays = 14; el('window-days').value = '14';
+            DOSE_HISTORY = [
+                { drugKey: 'zuclo_acetate', doseMg: 100, offsetHours: 0 },
+                { drugKey: 'oral_olanzapine', doseMg: 10, offsetHours: -24 },
+                { drugKey: 'oral_olanzapine', doseMg: 10, offsetHours: 0 },
+                { drugKey: 'oral_olanzapine', doseMg: 10, offsetHours: 24 }
+            ];
+            render();
+        });
+
+        // Boot with Polypharmacy Acute Stress Test
+        el('preset-poly-acute').click();
+    });
+})();
+</script>
+</body>
+</html>

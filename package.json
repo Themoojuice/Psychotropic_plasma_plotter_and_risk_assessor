@@ -1,0 +1,20 @@
+{
+  "name": "psychotropic-plasma-plotter-and-risk-assessor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline antipsychotic pharmacokinetic / D2 occupancy visualiser and ward utilities. The app itself has no dependencies and no build step; this file only provides test and maintenance commands.",
+  "scripts": {
+    "test": "node --test",
+    "test:python-mirror": "python3 tests/verify_anchors.py",
+    "serve": "python3 -m http.server 8000",
+    "anchors:report": "node tools/anchor_report.mjs",
+    "lock:update": "node tools/update_regression_lock.mjs",
+    "legacy:capture": "node tools/capture_legacy_golden.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.1"
+  }
+}

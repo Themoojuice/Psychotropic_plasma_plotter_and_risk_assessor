@@ -4,6 +4,8 @@
 import { runFullSimulation } from '../../engine/d2_occupancy.mjs';
 import { computeAdjustedKe, trailingCumulativeDose } from '../../engine/pk_solver.mjs';
 import { TimeSeriesCanvas } from '../../engine/chart_canvas.mjs';
+import { getOralFormulations, buildHyperbolicTaper } from '../../engine/taper_builder.mjs';
+import { recordIncident, SEVERITY, CODE } from '../../engine/incident_log.mjs';
 
 export function mountPlotter(container, library) {
     const state = {
@@ -105,6 +107,71 @@ export function mountPlotter(container, library) {
                     <button class="btn-preset" id="pre-acute-poly">Polypharmacy PK View: PP1M + IM Droperidol + IR Quetiapine</button>
                 </div>
             </div>
+
+            <details class="card" id="taper-card">
+                <summary class="summary-hdr">Hyperbolic Taper Visualiser</summary>
+                <div class="taper-body">
+                    <div class="taper-scope">
+                        <strong>Educational Hyperbolic Occupancy Curve Visualiser (not a clinical prescribing schedule)</strong> — plots equal theoretical decrements in population striatal D₂ functional blockade using active PK covariates (PMC11401015 / PMC12451532).
+                    </div>
+                    <div class="form-stack">
+                        <div>
+                            <label class="field-lbl" for="taper-form">Oral Agent (PO)</label>
+                            <select id="taper-form" class="input"></select>
+                        </div>
+                        <div class="row-2">
+                            <div>
+                                <label class="field-lbl" for="taper-dose">Starting Dose (mg/d)</label>
+                                <input type="number" id="taper-dose" class="input" value="4" step="any" min="0.1">
+                            </div>
+                            <div>
+                                <label class="field-lbl" for="taper-delta">Func D₂ Step (pp)</label>
+                                <select id="taper-delta" class="input">
+                                    <option value="2.5">2.5 pp</option>
+                                    <option value="5.0" selected>5.0 pp</option>
+                                    <option value="10.0">10.0 pp</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row-2">
+                            <div>
+                                <label class="field-lbl" for="taper-days">Step Window</label>
+                                <select id="taper-days" class="input">
+                                    <option value="14">14 days</option>
+                                    <option value="28" selected>28 days</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="field-lbl" for="taper-inc">Rounding Increment</label>
+                                <select id="taper-inc" class="input">
+                                    <option value="0.25">0.25 mg</option>
+                                    <option value="0.5" selected>0.5 mg</option>
+                                    <option value="1">1 mg</option>
+                                    <option value="2.5">2.5 mg</option>
+                                    <option value="5">5 mg</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="taper-meta" class="taper-meta"></div>
+                    <div class="table-wrap taper-table-wrap">
+                        <table class="ref-table taper-table">
+                            <thead>
+                                <tr>
+                                    <th>Step</th>
+                                    <th>Window</th>
+                                    <th>Daily mg</th>
+                                    <th>Est. Func D₂ %</th>
+                                    <th>Step Delta</th>
+                                </tr>
+                            </thead>
+                            <tbody id="taper-tbody"></tbody>
+                        </table>
+                    </div>
+                    <button id="btn-load-taper" class="btn-primary">Load Taper into Charts</button>
+                    <div id="taper-status" class="hint"></div>
+                </div>
+            </details>
 
             <div class="card">
                 <h2 class="sec-hdr">Add Medication Doses</h2>
@@ -337,7 +404,8 @@ export function mountPlotter(container, library) {
             <p><strong>2. Competitive D₂ Binding with Partial-Agonist Separation:</strong> Let <code>u_i = C_i / EC50_i</code>. Total occupancy <code>Occ_tot = 100·(Σu_A + u_p)/(1 + Σu_A + u_p)</code>; antagonist-equivalent functional blockade <code>Occ_func = 100·(Σu_A + (1−α_p)·u_p)/(1 + Σu_A + u_p)</code> (Aripiprazole <code>α_p = 0.27</code>).</p>
             <p><strong>3. Population IIV Envelope (5th–95th percentile):</strong> Log-normal clearance spread <code>CL_scale = exp(±1.645 · √ln(1 + CV²))</code> illustrating inter-individual pharmacokinetic variability.</p>
             <p><strong>4. RODOC:</strong> Trailing 7-day slope <code>ΔOcc_func / 7d × (30/7)</code> (pp/30d), compared against hyperbolic taper reference rails (−2.5, −5.0, −10.0 pp/mo; PMC12451532).</p>
-            <p class="eq-note"><strong>Zuclopenthixol PET Context (Nyberg 1995 / Meyer &amp; Stahl / PMC11401015):</strong> With a high-affinity striatal D₂ constant of <code>EC50 = ${zucloEc50} ng/mL</code>, ~10 ng/mL zuclopenthixol already achieves ~90% striatal D₂ occupancy (<code>10 / (10 + ${zucloEc50}) ≈ 90%</code>). This explains why standard zuclopenthixol decanoate maintenance regimens (typical troughs within the AGNP 4–50 ng/mL range) routinely plot at &gt;85–95% modeled occupancy.</p>
+            <p><strong>5. Hyperbolic Occupancy Inversion (Educational Taper Visualiser):</strong> Steady-state oral average concentration <code>C_0 = (F·D_0)/(Ke_adj·Vd·24h)</code>. For step target <code>O_k = max(0, O_0 − k·ΔO)</code>: antagonists invert via <code>C_k = EC50·O_k/(100 − O_k)</code>; partial agonists clamp <code>O_k &lt; 100(1−α) − 0.5</code> and invert via <code>u_k = (O_k/100)/((1−α) − O_k/100)</code>, <code>C_k = EC50·u_k</code>, then linearly scale <code>D_k = D_0·(C_k / C_0)</code> rounded to practical increments (PMC11401015 / PMC12451532).</p>
+            <p class="eq-note"><strong>Zuclopenthixol PET Context (Nyberg 1995 / PMC11401015):</strong> With a high-affinity striatal D₂ constant of <code>EC50 = ${zucloEc50} ng/mL</code>, ~10 ng/mL zuclopenthixol already achieves ~90% striatal D₂ occupancy (<code>10 / (10 + ${zucloEc50}) ≈ 90%</code>). This explains why standard zuclopenthixol decanoate maintenance regimens (typical troughs within the AGNP 4–50 ng/mL range) routinely plot at &gt;85–95% modeled occupancy. See also docs/MODEL_AUDIT.md finding M9 on the evidence behind this value.</p>
             <div class="table-wrap"><table class="ref-table"><thead><tr><th>Formulation</th><th>Model</th><th>Active PK Constants</th><th>PD / IIV</th></tr></thead><tbody>${rows}</tbody></table></div>
             <div class="cite-list">
                 ${Object.values(library.references).map(r => `<div>• ${r}</div>`).join('')}
@@ -534,17 +602,126 @@ export function mountPlotter(container, library) {
     q('#opt-log').addEventListener('change', e => { state.logScale = e.target.checked; renderAll(); });
     q('#opt-rodoc-auto').addEventListener('change', e => { state.rodocAutoScale = e.target.checked; renderAll(); });
 
-    q('#cov-egfr').addEventListener('input', e => { state.cov.egfr = parseFloat(e.target.value) || 100; renderAll(); });
-    q('#cov-cp').addEventListener('change', e => { state.cov.childPughIdx = parseInt(e.target.value, 10); renderAll(); });
-    q('#cov-2d6').addEventListener('change', e => { state.cov.cyp2d6Mult = parseFloat(e.target.value); renderAll(); });
-    q('#cov-ddi').addEventListener('change', e => { state.cov.cypDdiMult = parseFloat(e.target.value); renderAll(); });
-    q('#cov-age65').addEventListener('change', e => { state.cov.age65 = e.target.checked; renderAll(); });
-    q('#cov-male').addEventListener('change', e => { state.cov.male = e.target.checked; renderAll(); });
-    q('#cov-smoke').addEventListener('change', e => { state.cov.smoker = e.target.checked; renderAll(); });
-    q('#cov-food').addEventListener('change', e => { state.cov.zucloWithFood = e.target.checked; renderAll(); });
+    // Hyperbolic Taper Visualiser (PO agents only)
+    const taperFormSel = q('#taper-form');
+    const taperDoseInp = q('#taper-dose');
+    const taperDeltaSel = q('#taper-delta');
+    const taperDaysSel = q('#taper-days');
+    const taperIncSel = q('#taper-inc');
+    const taperMetaEl = q('#taper-meta');
+    const taperTbody = q('#taper-tbody');
+    const taperStatusEl = q('#taper-status');
+
+    const oralForms = getOralFormulations(library);
+    for (const { key, form } of oralForms) {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = form.name;
+        taperFormSel.appendChild(opt);
+    }
+    if (library.formulations.haloperidol_oral) {
+        taperFormSel.value = 'haloperidol_oral';
+    } else if (oralForms.length) {
+        taperFormSel.value = oralForms[0].key;
+    }
+
+    const formatMg = (mg) => Number(mg.toFixed(2)).toString();
+
+    const syncTaperDefaults = () => {
+        const form = library.formulations[taperFormSel.value];
+        if (!form) return;
+        const defDose = form.default_dose_mg || 10;
+        taperDoseInp.value = defDose;
+        if (defDose <= 5) taperIncSel.value = '0.25';
+        else if (defDose <= 25) taperIncSel.value = '0.5';
+        else taperIncSel.value = '5';
+    };
+
+    let lastTaper = null;
+
+    const renderTaperPreview = () => {
+        const formulationKey = taperFormSel.value;
+        const startDoseMg = parseFloat(taperDoseInp.value);
+        const deltaOccPct = parseFloat(taperDeltaSel.value);
+        const stepDays = parseInt(taperDaysSel.value, 10);
+        const incrementMg = parseFloat(taperIncSel.value);
+
+        if (!formulationKey || !Number.isFinite(startDoseMg) || startDoseMg <= 0) {
+            lastTaper = null;
+            taperMetaEl.textContent = 'Enter a positive starting daily dose (mg) to preview theoretical occupancy steps.';
+            taperTbody.innerHTML = '';
+            return;
+        }
+
+        const taper = buildHyperbolicTaper({
+            formulationKey,
+            startDoseMg,
+            deltaOccPct,
+            stepDays,
+            incrementMg,
+            library,
+            cov: state.cov,
+            startMs: t0Today()
+        });
+        lastTaper = taper;
+
+        const base = taper.baseline;
+        const reductionCount = taper.steps.length - 1;
+        const partialNote = taper.mechanism === 'partial_agonist'
+            ? ` · Total D₂ ${base.estTotalD2.toFixed(1)}%`
+            : '';
+        const capNote = taper.truncated ? ' · Capped at 24 reduction steps' : '';
+        taperMetaEl.innerHTML = `Baseline C<sub>avg,ss</sub>: <strong>${base.estCavg.toFixed(1)} ng/mL</strong> · Func D₂: <strong>${base.estFuncD2.toFixed(1)}%</strong>${partialNote}<br><span class="hint">${reductionCount} reduction step${reductionCount === 1 ? '' : 's'} · ${taper.totalDays} days total (auto-horizon: ${taper.recommendedWeeks}w)${capNote}</span>`;
+
+        taperTbody.innerHTML = taper.steps.map(s => {
+            const rowCls = s.step === 0 ? 'taper-row-base' : (s.dailyDoseMg === 0 ? 'taper-row-zero' : '');
+            const stepLbl = s.step === 0 ? 'Base' : String(s.step);
+            const deltaLbl = s.step === 0 ? 'Baseline' : `${s.deltaD2.toFixed(1)} pp`;
+            return `<tr class="${rowCls}">
+                <td>${stepLbl}</td>
+                <td>d${s.startDay}–${s.endDay}</td>
+                <td>${formatMg(s.dailyDoseMg)} mg</td>
+                <td>${s.estFuncD2.toFixed(1)}%</td>
+                <td>${deltaLbl}</td>
+            </tr>`;
+        }).join('');
+    };
+
+    const t0Today = () => { const d = new Date(); d.setHours(8, 0, 0, 0); return d.getTime(); };
+
+    syncTaperDefaults();
+    renderTaperPreview();
+
+    taperFormSel.addEventListener('change', () => {
+        syncTaperDefaults();
+        taperStatusEl.textContent = '';
+        renderTaperPreview();
+    });
+    taperDoseInp.addEventListener('input', () => { taperStatusEl.textContent = ''; renderTaperPreview(); });
+    taperDeltaSel.addEventListener('change', () => { taperStatusEl.textContent = ''; renderTaperPreview(); });
+    taperDaysSel.addEventListener('change', () => { taperStatusEl.textContent = ''; renderTaperPreview(); });
+    taperIncSel.addEventListener('change', () => { taperStatusEl.textContent = ''; renderTaperPreview(); });
+
+    q('#btn-load-taper').addEventListener('click', () => {
+        renderTaperPreview();
+        if (!lastTaper || !lastTaper.events.length) return;
+        state.doses = lastTaper.events.map(ev => ({ ...ev }));
+        setWeeksUI(lastTaper.recommendedWeeks);
+        renderAll();
+        taperStatusEl.textContent = `Loaded ${lastTaper.events.length} daily events into charts (${lastTaper.recommendedWeeks}w horizon; educational population median + 5th–95th IIV envelope).`;
+    });
+
+    const onCovChange = () => { renderAll(); renderTaperPreview(); };
+    q('#cov-egfr').addEventListener('input', e => { state.cov.egfr = parseFloat(e.target.value) || 100; onCovChange(); });
+    q('#cov-cp').addEventListener('change', e => { state.cov.childPughIdx = parseInt(e.target.value, 10); onCovChange(); });
+    q('#cov-2d6').addEventListener('change', e => { state.cov.cyp2d6Mult = parseFloat(e.target.value); onCovChange(); });
+    q('#cov-ddi').addEventListener('change', e => { state.cov.cypDdiMult = parseFloat(e.target.value); onCovChange(); });
+    q('#cov-age65').addEventListener('change', e => { state.cov.age65 = e.target.checked; onCovChange(); });
+    q('#cov-male').addEventListener('change', e => { state.cov.male = e.target.checked; onCovChange(); });
+    q('#cov-smoke').addEventListener('change', e => { state.cov.smoker = e.target.checked; onCovChange(); });
+    q('#cov-food').addEventListener('change', e => { state.cov.zucloWithFood = e.target.checked; onCovChange(); });
 
     // Clinical Scenarios
-    const t0Today = () => { const d = new Date(); d.setHours(8, 0, 0, 0); return d.getTime(); };
 
     q('#pre-zuclo-bridge').addEventListener('click', () => {
         state.doses = []; setWeeksUI(12);
@@ -609,5 +786,27 @@ export function mountPlotter(container, library) {
 
     // Boot with flagship scenario
     q('#pre-zuclo-bridge').click();
-    return { rerender: () => { cvD2.render(); cvPk.render(); cvRodoc.render(); } };
+    return {
+        rerender: () => {
+            try {
+                cvD2.render();
+                cvPk.render();
+                cvRodoc.render();
+            } catch (err) {
+                recordIncident({
+                    severity: SEVERITY.ERROR, code: CODE.CHART_RENDER_FAILED,
+                    message: `Chart rendering failed: ${err.message}`, error: err,
+                    context: { doseCount: state.doses.length, weeks: state.weeks }
+                });
+                throw err;
+            }
+        },
+        // Read by the diagnostics panel so a report can replay the regimen that caused a problem.
+        // Structured values only: there is no free text in the plotter and none must be added.
+        getState: () => ({
+            weeks: state.weeks,
+            cov: { ...state.cov },
+            doses: state.doses.map(d => ({ formulationKey: d.formulationKey, doseMg: d.doseMg, timestampMs: d.timestampMs }))
+        })
+    };
 }

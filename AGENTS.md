@@ -22,6 +22,48 @@ This repository is an **educational pharmacometric visualiser, documentation scr
 
 ## 4. Verification Gate (Run Before Every Commit / PR)
 ```bash
-python3 tests/verify_anchors.py
+node --test                        # runs the real engine: unit, legacy-parity, regression-lock, anchor and integrity tests
+python3 tests/verify_anchors.py    # older script, kept until docs/ROADMAP.md WP-06
 ```
-Every PR adding a drug formulation, modifying an equation, or touching `data/` MUST keep `tests/verify_anchors.py` green and add an anchor assertion for any newly added drug.
+Both must be green. `node --test` needs Node 20+ and no install. What each test file protects, and what to do when one fails, is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) ("The safety nets").
+Every PR adding a drug formulation, modifying an equation, or touching `data/` MUST keep `tests/verify_anchors.py` green and add an anchor for any newly added drug to `tests/anchors/validation_anchors.json`.
+
+## 5. Numbers Never Change Silently
+1. **Any change to a constant in `data/pk_pd_library.json` or an equation in `engine/` trips `tests/regression_lock.test.mjs`.** That is its job. To proceed: write an entry in `docs/MODEL_CHANGELOG.md` (what, why, the source you actually opened, what moves on screen), then run `node tools/update_regression_lock.mjs --changelog MC-000N`, then `npm run anchors:report`. Commit all of it together. Never edit `tests/golden/**` by hand.
+2. **Never widen an anchor window to get a pass.** Windows in `tests/anchors/validation_anchors.json` come from the source. If the model misses, fix the model or record the miss as `known_discrepancy` with a finding in `docs/MODEL_AUDIT.md`. A window drawn around the model's own output tests nothing.
+3. **Say where every pharmacological figure came from.** In docs, commit messages, anchors and the library, mark a figure as *computed* (a test here reproduces it), *retrieved* (you read it in the cited source — give the date), or *recalled* (from memory or model knowledge — unverified). Do not present a recalled figure as sourced, and do not invent an author list: copy it from the paper.
+4. **`legacy/` is frozen.** Never edit it. Never copy its risk-alert code into the live app (section 1). `docs/LEGACY_MAP.md` records what was kept, changed, retired or dropped, and why.
+
+## 6. Incident Reports From Real Use
+The app records its own failures (`engine/incident_log.mjs`) and the person using it can export a diagnostic report or open a prefilled issue. When one arrives:
+1. **Reproduce it as a failing test before changing anything.** The report carries a scenario in the shape `tests/helpers/lock_scenarios.mjs` uses. If you cannot reproduce it, ask — do not guess at a fix.
+2. **`suspect` outranks `error`.** A `suspect` incident means a clinician may have read a wrong number off a chart that looked normal. A crash is obvious; a wrong number is not.
+3. **Keep the test.** A fix without one lets the same bug return on the next refactor.
+4. **Ask whether the invariant was missing**, not just whether the bug was. Often the better fix adds a check to `checkSimulation()` so the whole class is caught next time.
+5. **Never let the log record typed text.** No mental state examination field values, no session names, not even truncated. Record the kind of failure and the size of the data. `tests/incident_log.test.mjs` fails if `modules/mse/mse_ui.mjs` passes any context key outside `key`, `bytes`, `target`, `characters`; extend that test rather than working around it.
+6. **Nothing is ever transmitted automatically.** The export is always the person's decision — see [`docs/INCIDENT_FEEDBACK_LOOP.md`](docs/INCIDENT_FEEDBACK_LOOP.md).
+
+## 7. Where Things Go
+| You are adding… | It goes in… |
+|---|---|
+| A drug constant, potency value, reference range, citation | `data/pk_pd_library.json` only |
+| Mathematics (no page access, no constants) | `engine/` |
+| Interface for a tab | `modules/<tab>/`, and every new runtime file into `ASSETS` in `sw.js` |
+| A published figure the model should reproduce | `tests/anchors/validation_anchors.json` |
+| A test | `tests/*.test.mjs` (run by `node --test`) |
+| A maintenance script | `tools/` |
+| A known model problem | `docs/MODEL_AUDIT.md` |
+| Reporting of a new run-time failure | a code in `CODE` plus a `recordIncident` call at the failure site |
+| A change to a number | `docs/MODEL_CHANGELOG.md` |
+| Planned work | `docs/ROADMAP.md` |
+
+Nothing the browser loads may reference `legacy/`, `tests/`, `tools/` or `docs/`; they are not published. Full map: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## 8. Working Alongside Other Agents and People
+1. **Read first:** this file, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, and the findings in `docs/MODEL_AUDIT.md` that touch your task.
+2. **One work package, one branch, one pull request.** Name the branch `wp-NN/short-description`. Claim the work package by setting its Owner and Status in `docs/ROADMAP.md` in your first commit, so two agents do not do the same thing.
+3. **Do not push to `main` directly.** `main` deploys to the live site on every push. Open a pull request; the Tests workflow must be green; the project owner merges.
+4. **Keep pull requests single-purpose.** A refactor that also changes a number cannot be reviewed. Pure refactors must leave the regression lock untouched.
+5. **Leave the next agent able to continue:** update the roadmap status, the changelog if a number moved, and the audit if you closed or found a problem.
+6. **No patient information anywhere** — not in code, test data, screenshots, issues, commit messages or pull-request text.
+7. **Write for clinicians.** In documents and pull-request descriptions, spell acronyms out the first time unless they are everyday clinical ones, and say what a change means on screen, not only in code.
