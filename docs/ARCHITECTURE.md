@@ -44,10 +44,12 @@ tests/                     Run with:  node --test      (no install needed)
   legacy_parity.test.mjs     Today's equations reproduce what the first-generation tools plotted
   regression_lock.test.mjs   Nothing the tool outputs has moved since the last recorded model change
   anchors.test.mjs           The model against published figures (known misses are listed, not hidden)
+  potency_sources.test.mjs   A potency value against measured plasma-level and occupancy pairs, plasma curve left out
   library_integrity.test.mjs The data file is complete and well formed
   site_integrity.test.mjs    Offline cache list, no network loads, archived files untouched
   incident_log.test.mjs      The problem log: bounded, never throws, never records typed text
   anchors/validation_anchors.json   The published figures, with source and whether it was checked
+  anchors/paired_plasma_occupancy.json  Measured plasma level and occupancy pairs, study by study
   golden/legacy/*.json       What the three first-generation tools plotted (captured once)
   golden/current/regression_lock.json  Fingerprint of current output and constants
   helpers/                   Shared test code (metrics, adapters, report renderer)
@@ -108,6 +110,7 @@ milligrams (the salt factor converts to active drug); concentration in ng/mL.
 | `legacy_parity` | An equation that no longer matches the first-generation tools | Unless you meant to change an equation, you have a bug. If you meant to, record it in the model changelog and update the test's expectations in the same change. |
 | `regression_lock` | *Any* movement in constants or outputs | Unintended: bug. Intended: write a `MODEL_CHANGELOG.md` entry, then `node tools/update_regression_lock.mjs --changelog MC-000N`. |
 | `anchors` | The model drifting away from published figures, or a known problem quietly disappearing | A new miss: fix the model or record it as a known discrepancy with an audit finding. A known miss now passing: flip its status and close the finding. Never widen a window. |
+| `potency_sources` | A potency value that disagrees with occupancy measured at a known plasma level | The value or the data is wrong. Re-open the source. Do not loosen the tolerance. |
 | `library_integrity` | A malformed or incomplete entry in the data file | Fix the entry. |
 | `site_integrity` | A file missing from the offline cache; a network load; an edited archive file | Add the file to `sw.js`; remove the network load; restore the archive file. |
 | `incident_log` | A problem log that throws, grows without bound, or starts recording text a clinician typed | Fix it. The log must never become a reason the app fails or a place patient information ends up. |

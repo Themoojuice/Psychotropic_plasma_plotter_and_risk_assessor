@@ -59,6 +59,8 @@ export function mountPlotter(container, library) {
                         <span class="panel-sub">Solid: Antagonist-equivalent functional blockade · Dashed: Total occupancy (diverges with Aripiprazole)</span>
                     </div>
                     <div class="canvas-wrap h-md"><canvas id="cv-d2"></canvas></div>
+                    <!-- How good the evidence is behind each potency value that feeds this chart (docs/MODEL_AUDIT.md M9) -->
+                    <div id="potency-evidence" class="evidence-strip" hidden></div>
                 </div>
 
                 <div class="chart-panel">
@@ -384,6 +386,32 @@ export function mountPlotter(container, library) {
         }).join('');
     };
 
+    // Library text goes into the page as text, never as markup.
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const grades = library.potency_evidence_grades || {};
+    const gradeChip = m => {
+        const g = grades[m.ec50_grade];
+        return g ? `<span class="grade-chip grade-${esc(m.ec50_grade)}">Evidence ${esc(m.ec50_grade)}</span>` : '';
+    };
+
+    // One line per molecule on the chart: its potency value, the evidence grade behind it, and what that grade means.
+    const renderPotencyEvidence = (sim) => {
+        const box = q('#potency-evidence');
+        const active = sim.stats.activeMoieties.map(k => library.moieties[k]).filter(Boolean);
+        if (!active.length) { box.hidden = true; box.innerHTML = ''; return; }
+        box.hidden = false;
+        box.innerHTML = '<div class="evidence-hdr">Evidence behind each potency value on this chart</div>' + active.map(m => {
+            const g = grades[m.ec50_grade];
+            // The grade and what it means stay visible; the study behind it opens on tap, so the strip stays short on a phone.
+            return `<details class="evidence-item">
+                <summary><span class="dot" style="background:${esc(m.color)}"></span>
+                <strong>${esc(m.label)}</strong> · EC50 ${esc(m.ec50_ng_ml)} ng/mL ${gradeChip(m)}
+                <span class="evidence-lbl">${g ? esc(g.label) : 'No evidence grade recorded'}</span></summary>
+                <div class="evidence-txt">${esc(m.ec50_grade_basis)}</div>
+            </details>`;
+        }).join('');
+    };
+
     const renderEquationInspector = (sim) => {
         const activeFormKeys = Array.from(new Set(state.doses.map(d => d.formulationKey)));
         const rows = activeFormKeys.map(k => {
@@ -394,7 +422,7 @@ export function mountPlotter(container, library) {
                 <td><strong>${f.name}</strong></td>
                 <td>${f.model_type}</td>
                 <td>F=${f.F}, Vd=${f.Vd_L} L, Ke_adj=${adj.ke.toFixed(4)} h⁻¹ (${adj.clMult.toFixed(2)}×)</td>
-                <td>EC50=${m.ec50_ng_ml} ng/mL (${m.mechanism === 'partial_agonist' ? `α=${m.intrinsic_activity}` : 'antagonist'}) · CV=${Math.round((f.iiv_cv_cl || 0.4)*100)}%</td>
+                <td>EC50=${m.ec50_ng_ml} ng/mL (${m.mechanism === 'partial_agonist' ? `α=${m.intrinsic_activity}` : 'antagonist'}) · CV=${Math.round((f.iiv_cv_cl || 0.4)*100)}% ${gradeChip(m)}<br><span class="hint">${esc(m.ec50_source)}</span></td>
             </tr>`;
         }).join('') || '<tr><td colspan="4">Add doses to inspect active model parameters.</td></tr>';
 
@@ -405,6 +433,7 @@ export function mountPlotter(container, library) {
             <p><strong>3. Population IIV Envelope (5th–95th percentile):</strong> Log-normal clearance spread <code>CL_scale = exp(±1.645 · √ln(1 + CV²))</code> illustrating inter-individual pharmacokinetic variability.</p>
             <p><strong>4. RODOC:</strong> Trailing 7-day slope <code>ΔOcc_func / 7d × (30/7)</code> (pp/30d), compared against hyperbolic taper reference rails (−2.5, −5.0, −10.0 pp/mo; PMC12451532).</p>
             <p><strong>5. Hyperbolic Occupancy Inversion (Educational Taper Visualiser):</strong> Steady-state oral average concentration <code>C_0 = (F·D_0)/(Ke_adj·Vd·24h)</code>. For step target <code>O_k = max(0, O_0 − k·ΔO)</code>: antagonists invert via <code>C_k = EC50·O_k/(100 − O_k)</code>; partial agonists clamp <code>O_k &lt; 100(1−α) − 0.5</code> and invert via <code>u_k = (O_k/100)/((1−α) − O_k/100)</code>, <code>C_k = EC50·u_k</code>, then linearly scale <code>D_k = D_0·(C_k / C_0)</code> rounded to practical increments (PMC11401015 / PMC12451532).</p>
+            <p><strong>6. Potency evidence grades:</strong> every EC50 carries a grade. ${Object.entries(grades).map(([k, g]) => `<span class="grade-chip grade-${esc(k)}">${esc(k)}</span> ${esc(g.label)}: ${esc(g.criterion)}`).join(' ')}</p>
             <p class="eq-note"><strong>Zuclopenthixol PET Context (Nyberg 1995 / PMC11401015):</strong> With a high-affinity striatal D₂ constant of <code>EC50 = ${zucloEc50} ng/mL</code>, ~10 ng/mL zuclopenthixol already achieves ~90% striatal D₂ occupancy (<code>10 / (10 + ${zucloEc50}) ≈ 90%</code>). This explains why standard zuclopenthixol decanoate maintenance regimens (typical troughs within the AGNP 4–50 ng/mL range) routinely plot at &gt;85–95% modeled occupancy. See also docs/MODEL_AUDIT.md finding M9 on the evidence behind this value.</p>
             <div class="table-wrap"><table class="ref-table"><thead><tr><th>Formulation</th><th>Model</th><th>Active PK Constants</th><th>PD / IIV</th></tr></thead><tbody>${rows}</tbody></table></div>
             <div class="cite-list">
@@ -528,6 +557,7 @@ export function mountPlotter(container, library) {
         q('#st-ace14').textContent = `${maxAce.toFixed(0)} mg`;
         q('#st-ace14').style.color = maxAce > 400 ? '#ef4444' : '';
 
+        renderPotencyEvidence(sim);
         renderEquationInspector(sim);
     };
 
