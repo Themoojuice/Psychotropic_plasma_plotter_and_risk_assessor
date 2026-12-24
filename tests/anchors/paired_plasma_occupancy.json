@@ -1,0 +1,140 @@
+{
+  "what": "Paired plasma level and striatal D2 occupancy measurements read from published studies. Used by tests/potency_sources.test.mjs to check that a potency value in data/pk_pd_library.json agrees with what was measured. These are data points, not model anchors: they are compared at the MEASURED plasma level, so they test the potency value alone and not the plasma curve.",
+  "how_to_add": "Add a study only from a source you have opened. Say in \"verification\" how it was read. Copy numbers exactly; do not round.",
+  "studies": [
+    {
+      "id": "nord_2011_quetiapine",
+      "moiety": "quetiapine",
+      "source": "Nord M, Nyberg S, Brogren J, Jucaite A, Halldin C, Farde L. Int J Neuropsychopharmacol 2011;14(10):1357-66. doi:10.1017/S1461145711000514 (PMC3198174)",
+      "verification": "Full text retrieved from PubMed Central 2026-12-24. Group means read in the Results text and abstract.",
+      "who": "Eleven healthy volunteers, 300 mg once daily, [11C]raclopride",
+      "fitted_potency": {
+        "value": 1369,
+        "unit": "nmol/L",
+        "note": "Apparent inhibition constant, quetiapine alone, maximum occupancy fixed at 100%. 1373 for immediate-release only, 1365 for extended-release only, 2004 when norquetiapine is added to the plasma level."
+      },
+      "points": [
+        {
+          "label": "immediate-release, peak scan (group mean)",
+          "plasma": 1460,
+          "plasma_unit": "nmol/L",
+          "occupancy_pct": 50
+        },
+        {
+          "label": "extended-release, peak scan (group mean)",
+          "plasma": 719,
+          "plasma_unit": "nmol/L",
+          "occupancy_pct": 32
+        },
+        {
+          "label": "immediate-release, next-morning scan (group mean)",
+          "plasma": 20.3,
+          "plasma_unit": "nmol/L",
+          "occupancy_pct": 7
+        },
+        {
+          "label": "extended-release, next-morning scan (group mean)",
+          "plasma": 69.9,
+          "plasma_unit": "nmol/L",
+          "occupancy_pct": 8
+        }
+      ]
+    },
+    {
+      "id": "kapur_2000_quetiapine",
+      "moiety": "quetiapine",
+      "source": "Kapur S, Zipursky R, Jones C, Shammi CS, Remington G, Seeman P. Arch Gen Psychiatry 2000;57(6):553-9. doi:10.1001/archpsyc.57.6.553. Table 1 and Results.",
+      "verification": "Full text read on the publisher's site through a page-reading tool, twice, on 2026-12-24; both passes returned the same values. Not yet checked by eye against the PDF.",
+      "who": "Twelve patients on twice-daily dosing scanned 12-14 hours after a dose, plus one patient scanned 3 hours and 12 hours after 400 mg. [11C]raclopride.",
+      "note": "The paper states that no reliable equation could be obtained for D2 occupancy against plasma level, and attributes the two negative occupancies to baseline variance. Its fitted 29 ng/mL (95% confidence interval 14-44) is for the serotonin 5-HT2A receptor.",
+      "points": [
+        {
+          "label": "patient 1, 600 mg/day",
+          "plasma": 114.2,
+          "plasma_unit": "ng/mL",
+          "occupancy_pct": 19
+        },
+        {
+          "label": "patient 2, 300 mg/day",
+          "plasma": 50.9,
+          "plasma_unit": "ng/mL",
+          "occupancy_pct": 6
+        },
+        {
+          "label": "patient 3, 450 mg/day",
+          "plasma": 135.1,
+          "plasma_unit": "ng/mL",
+          "occupancy_pct": 8
+        },
+        {
+          "label": "patient 4, 150 mg/day",
+          "plasma": 29.3,
+          "plasma_unit": "ng/mL",
+          "occupancy_pct": -1
+        },
+        {
+          "label": "patient 5, 450 mg/day",
+          "plasma": 297.1,
+          "plasma_unit": "ng/mL",
+          "occupancy_pct": 7
+        },
+        {
+          "label": "patient 6, 150 mg/day",
+          "plasma": 25.2,
+          "plasma_unit": "ng/mL",
+          "occupancy_pct": -29
+        },
+        {
+          "label": "patient 7, 600 mg/day",
+          "plasma": 161.1,
+          "plasma_unit": "ng/mL",
+          "occupancy_pct": -24
+        },
+        {
+          "label": "patient 8, 600 mg/day",
+          "plasma": 328.7,
+          "plasma_unit": "ng/mL",
+          "occupancy_pct": 20
+        },
+        {
+          "label": "patient 9, 450 mg/day",
+          "plasma": 84.8,
+          "plasma_unit": "ng/mL",
+          "occupancy_pct": 27
+        },
+        {
+          "label": "patient 10, 300 mg/day",
+          "plasma": 21.4,
+          "plasma_unit": "ng/mL",
+          "occupancy_pct": -3
+        },
+        {
+          "label": "patient 11, 150 mg/day",
+          "plasma": 32.9,
+          "plasma_unit": "ng/mL",
+          "occupancy_pct": -3
+        },
+        {
+          "label": "patient 12, 300 mg/day",
+          "plasma": 77.2,
+          "plasma_unit": "ng/mL",
+          "occupancy_pct": 11
+        },
+        {
+          "label": "additional patient, 3 hours after 400 mg",
+          "plasma": 770,
+          "plasma_unit": "ng/mL",
+          "occupancy_pct": 58,
+          "paired_in_text": true
+        },
+        {
+          "label": "additional patient, 9 hours later",
+          "plasma": 92,
+          "plasma_unit": "ng/mL",
+          "occupancy_pct": 20,
+          "paired_in_text": true
+        }
+      ]
+    }
+  ]
+}

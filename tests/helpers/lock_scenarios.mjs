@@ -79,7 +79,7 @@ export function fingerprint(library, scenario) {
     };
 }
 
-const NOT_A_MODEL_CONSTANT = new Set(['name', 'label', 'color', 'dose_note', 'tdm_note', 'ec50_source', 'ec50_alt_note', 'ec50_confidence']);
+const NOT_A_MODEL_CONSTANT = new Set(['name', 'label', 'color', 'dose_note', 'tdm_note', 'ec50_source', 'ec50_alt_note', 'ec50_grade', 'ec50_grade_basis']);
 const strip = obj => Object.fromEntries(Object.entries(obj).filter(([k]) => !NOT_A_MODEL_CONSTANT.has(k)).sort(([a], [b]) => a.localeCompare(b)));
 
 /** Every number in the library that changes what the model outputs (labels, colours and notes removed). */

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_date": "2026-12-20",
+  "updated_date": "2026-12-24",
   "jurisdiction": "Australia (TGA / PBS / RANZCP reference context; educational pharmacometric visualiser only)",
   "references": {
     "agnp_2026": "Hart XM, Hiemke C, et al. Consensus Guidelines for Therapeutic Drug Monitoring in Neuropsychopharmacology: Update 2026. Pharmacopsychiatry 2026; 59(4):166-295. DOI: 10.1055/a-2860-7861",
@@ -12,7 +12,9 @@
     "remington_2006": "Remington G, et al. Extended dosing of antipsychotics: PET D2 occupancy of risperidone active moiety (EC50 = 11.06 ng/mL). Am J Psychiatry 2006.",
     "uchida_2011": "Uchida H, Takeuchi H, Graff-Guerrero A, et al. Predicting dopamine D2 receptor occupancy from plasma levels of antipsychotic drugs: systematic review and pooled analysis. J Clin Psychopharmacol 2011; 31(3):318-325.",
     "grunder_takahata_2022": "Grunder G, et al. Molecular Imaging of Dopamine Partial Agonists in Humans. Front Psychiatry 2022; PMC9020768 (Aripiprazole striatal EC50 = 9.9 ng/mL; Haloperidol constrained EC50 = 0.70 ng/mL; Olanzapine constrained EC50 = 10.0 ng/mL).",
-    "olanzapine_nda": "Eli Lilly NDA 20-595 PopPK review (Olanzapine oral CL/F baseline 13.6 L/h female non-smoker, +4.0 L/h male, +4.5 L/h smoker; Vd/F = 660 L)."
+    "olanzapine_nda": "Eli Lilly NDA 20-595 PopPK review (Olanzapine oral CL/F baseline 13.6 L/h female non-smoker, +4.0 L/h male, +4.5 L/h smoker; Vd/F = 660 L).",
+    "nord_2011": "Nord M, Nyberg S, Brogren J, Jucaite A, Halldin C, Farde L. Comparison of D2 dopamine receptor occupancy after oral administration of quetiapine fumarate immediate-release and extended-release formulations in healthy subjects. Int J Neuropsychopharmacol 2011; 14(10):1357-66. DOI: 10.1017/S1461145711000514 (PMC3198174). Quetiapine striatal potency 1369 nmol/L (525 ng/mL, MW 383.51 g/mol), [11C]-raclopride PET, maximum occupancy fixed at 100%.",
+    "kapur_2000_quetiapine": "Kapur S, Zipursky R, Jones C, Shammi CS, Remington G, Seeman P. A positron emission tomography study of quetiapine in schizophrenia: a preliminary finding of an antipsychotic effect with only transiently high dopamine D2 receptor occupancy. Arch Gen Psychiatry 2000; 57(6):553-9. DOI: 10.1001/archpsyc.57.6.553. Paired plasma levels and D2 occupancy in patients; used here as a check, not as the source of the potency value."
   },
   "rodoc_rails_pp_per_month": [
     {
@@ -31,13 +33,28 @@
       "color": "#ef4444"
     }
   ],
+  "potency_evidence_grades": {
+    "A": {
+      "label": "Measured in patients at steady state",
+      "criterion": "The potency value was fitted to paired plasma levels and striatal D2 occupancy measured in patients taking the drug regularly, or agrees with such a study."
+    },
+    "B": {
+      "label": "Measured in healthy volunteers, or after a single dose or short course",
+      "criterion": "The potency value was fitted to paired plasma levels and striatal D2 occupancy in people, but not in patients on established treatment. Treat the occupancy curve as approximate."
+    },
+    "C": {
+      "label": "Extrapolated",
+      "criterion": "No paired plasma level and occupancy measurement exists for this molecule. The value is borrowed from related drugs. Treat the occupancy curve as an illustration only."
+    }
+  },
   "moieties": {
     "zuclopenthixol": {
       "label": "Zuclopenthixol",
       "mw_g_mol": 400.965,
       "ec50_ng_ml": 1.158,
       "ec50_source": "PMC11401015 / PMC12451532 (Nyberg 1995 [11C]-raclopride PET: 2.887 nmol/L)",
-      "ec50_confidence": "MODERATE-HIGH",
+      "ec50_grade": "B",
+      "ec50_grade_basis": "Derived by O'Neill, Taylor and Horowitz 2024 from Nyberg 1995: three healthy volunteers, one 12.5 mg acetate injection, scans at 7 and 31 hours, maximum occupancy fixed at 100%.",
       "mechanism": "antagonist",
       "intrinsic_activity": 0.0,
       "tdm_ref_ng_ml": [
@@ -53,7 +70,8 @@
       "mw_g_mol": 426.48,
       "ec50_ng_ml": 11.1,
       "ec50_source": "Remington et al. 2006 human PET (11.06 ng/mL)",
-      "ec50_confidence": "HIGH",
+      "ec50_grade": "A",
+      "ec50_grade_basis": "Remington 2006: nine patients stabilised on long-acting injectable risperidone (risperidone plus 9-hydroxyrisperidone). A pooled analysis of 98 people gives 8 ng/mL with the maximum fixed at 100%; which basis to use is an open decision (docs/MODEL_AUDIT.md, M9).",
       "mechanism": "antagonist",
       "intrinsic_activity": 0.0,
       "tdm_ref_ng_ml": [
@@ -70,7 +88,8 @@
       "ec50_ng_ml": 10.0,
       "ec50_alt_note": "Uchida 2011 / PMC9020768 constrained striatal EC50 = 10.0 ng/mL (unconstrained 7.0 ng/mL; matches Kapur PET 65-75% at 20-30 ng/mL)",
       "ec50_source": "Uchida et al. 2011 / PMC9020768 constrained [11C]-raclopride PET",
-      "ec50_confidence": "HIGH",
+      "ec50_grade": "A",
+      "ec50_grade_basis": "Uchida 2011 pooled analysis of published PET studies (42 people on olanzapine), maximum occupancy fixed at 100%, as quoted by Hart, Schmitz and Gr\u00fcnder 2022. The same analysis gives 7 ng/mL when the maximum is left free.",
       "mechanism": "antagonist",
       "intrinsic_activity": 0.0,
       "tdm_ref_ng_ml": [
@@ -86,7 +105,8 @@
       "mw_g_mol": 375.86,
       "ec50_ng_ml": 0.7,
       "ec50_source": "Uchida et al. 2011 / PMC9020768 constrained [11C]-raclopride PET (0.70 ng/mL)",
-      "ec50_confidence": "HIGH",
+      "ec50_grade": "A",
+      "ec50_grade_basis": "Uchida 2011 pooled analysis of published PET studies (35 people on haloperidol), maximum occupancy fixed at 100%, as quoted by Hart, Schmitz and Gr\u00fcnder 2022. The same analysis gives 0.32 ng/mL when the maximum is left free.",
       "mechanism": "antagonist",
       "intrinsic_activity": 0.0,
       "tdm_ref_ng_ml": [
@@ -102,7 +122,8 @@
       "mw_g_mol": 448.39,
       "ec50_ng_ml": 9.9,
       "ec50_source": "Takahata et al. / Grunder et al. (PMC9020768) striatal [11C]-raclopride PET (9.9 ng/mL)",
-      "ec50_confidence": "HIGH",
+      "ec50_grade": "A",
+      "ec50_grade_basis": "The value itself is from eleven healthy men after a single 6 mg dose (Takahata, as quoted by Hart, Schmitz and Gr\u00fcnder 2022), parent drug only. The same review reports 9 to 10 ng/mL in sixteen patients at steady state, which is why this is graded A.",
       "mechanism": "partial_agonist",
       "intrinsic_activity": 0.27,
       "tdm_ref_ng_ml": [
@@ -118,7 +139,8 @@
       "mw_g_mol": 379.43,
       "ec50_ng_ml": 0.8,
       "ec50_source": "Butyrophenone PET equivalency (0.4-1.0 ng/mL; rapid acute bolus)",
-      "ec50_confidence": "MODERATE",
+      "ec50_grade": "C",
+      "ec50_grade_basis": "No droperidol occupancy study has been found. The value is borrowed from other butyrophenones.",
       "mechanism": "antagonist",
       "intrinsic_activity": 0.0,
       "tdm_ref_ng_ml": [
@@ -132,9 +154,11 @@
     "quetiapine": {
       "label": "Quetiapine",
       "mw_g_mol": 383.51,
-      "ec50_ng_ml": 29.7,
-      "ec50_source": "Striatal [11C]-raclopride PET range 15.6-37.1 ng/mL (rapid dissociation / kiss-and-run)",
-      "ec50_confidence": "MODERATE-HIGH",
+      "ec50_ng_ml": 525.0,
+      "ec50_alt_note": "Replaced 29.7 ng/mL on 24 Dec 2026 (docs/MODEL_CHANGELOG.md MC-0003). 29.7 could not be traced to any D2 measurement; Kapur 2000 reports 29 ng/mL (95% CI 14-44) as the level for 50% occupancy of the serotonin 5-HT2A receptor, and states that no reliable equation could be fitted for D2. With norquetiapine added to the plasma level, Nord 2011 gives 2004 nmol/L.",
+      "ec50_source": "Nord et al. 2011 [11C]-raclopride PET in healthy volunteers: apparent inhibition constant 1369 nmol/L (525 ng/mL), parent quetiapine only (DOI 10.1017/S1461145711000514)",
+      "ec50_grade": "B",
+      "ec50_grade_basis": "Nord 2011: eleven healthy volunteers (eight completed every scan), 300 mg daily for four days per formulation, [11C]-raclopride, maximum occupancy fixed at 100%. Checked against paired patient data in Kapur 2000 (docs/MODEL_CHANGELOG.md, MC-0003).",
       "mechanism": "antagonist",
       "intrinsic_activity": 0.0,
       "tdm_ref_ng_ml": [

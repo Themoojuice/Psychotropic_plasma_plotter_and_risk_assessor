@@ -25,7 +25,7 @@ Offline-capable, zero-CDN clinical psychopharmacology workbench and ward utility
 
 ## Status of the model — read before relying on a number
 
-The pharmacokinetic model currently meets **15 of 30** published anchors. Known problems include zuclopenthixol depot levels that are too high, a quetiapine potency value that is roughly ten times too strong, and paliperidone palmitate doses entered in United States rather than Australian units. They are documented with evidence, not hidden:
+The pharmacokinetic model currently meets **17 of 33** published anchors. Known problems include zuclopenthixol depot levels that are too high, a quetiapine plasma curve that peaks at about half the measured level, and paliperidone palmitate doses entered in United States rather than Australian units. Every potency value carries an evidence grade (A, B or C) that the interface shows beside the occupancy chart. The problems are documented with evidence, not hidden:
 
 - [`docs/MODEL_AUDIT.md`](docs/MODEL_AUDIT.md) — what is wrong, how big, how sure
 - [`docs/ANCHOR_REPORT.md`](docs/ANCHOR_REPORT.md) — the model against every anchor (generated)

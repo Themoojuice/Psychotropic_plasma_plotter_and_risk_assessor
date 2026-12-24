@@ -185,6 +185,28 @@ canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
 }
 .cite-list { font-size: 0.72rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--border); padding-top: 8px; }
 
+/* Potency evidence grades (data/pk_pd_library.json: potency_evidence_grades) */
+.evidence-strip {
+    margin-top: 6px; padding: 7px 9px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+    font-size: 0.74rem; display: flex; flex-direction: column; gap: 5px;
+}
+.evidence-strip[hidden] { display: none; }
+.evidence-hdr { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+.evidence-item { min-width: 0; }
+.evidence-item summary { cursor: pointer; }
+.evidence-item .dot { display: inline-block; margin-right: 4px; }
+.evidence-lbl { color: var(--muted); }
+.evidence-txt { color: var(--muted); font-size: 0.72rem; padding: 3px 0 2px 18px; }
+.grade-chip {
+    display: inline-block; padding: 0 6px; margin: 0 2px; border-radius: 99px;
+    border: 1px solid var(--border); border-left-width: 4px;
+    font-size: 0.68rem; font-weight: 700; white-space: nowrap; color: var(--text); background: var(--surface);
+}
+.grade-chip.grade-A { border-left-color: #10b981; }
+.grade-chip.grade-B { border-left-color: #f59e0b; }
+.grade-chip.grade-C { border-left-color: #ef4444; }
+
 .table-wrap { overflow-x: auto; max-width: 100%; min-width: 0; }
 .ref-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
 .ref-table th, .ref-table td { border: 1px solid var(--border); padding: 7px 8px; text-align: left; vertical-align: top; }

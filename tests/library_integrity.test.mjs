@@ -14,7 +14,10 @@ test('every moiety has a usable potency, mechanism and reference band', () => {
     for (const [key, m] of Object.entries(library.moieties)) {
         assert.ok(m.label, `${key}: label`);
         assert.ok(isNum(m.ec50_ng_ml) && m.ec50_ng_ml > 0, `${key}: ec50_ng_ml`);
-        assert.ok(m.ec50_source && m.ec50_confidence, `${key}: potency must state its source and confidence`);
+        assert.ok(m.ec50_source, `${key}: potency must state its source`);
+        assert.ok(library.potency_evidence_grades[m.ec50_grade], `${key}: ec50_grade "${m.ec50_grade}" is not one of the defined evidence grades`);
+        assert.ok(typeof m.ec50_grade_basis === 'string' && m.ec50_grade_basis.length > 20, `${key}: ec50_grade_basis must say in a sentence what the grade rests on`);
+        assert.equal(m.ec50_confidence, undefined, `${key}: free-text ec50_confidence was replaced by ec50_grade (docs/MODEL_CHANGELOG.md MC-0003)`);
         assert.ok(['antagonist', 'partial_agonist'].includes(m.mechanism), `${key}: mechanism`);
         assert.ok(isNum(m.intrinsic_activity) && m.intrinsic_activity >= 0 && m.intrinsic_activity < 1, `${key}: intrinsic_activity`);
         if (m.mechanism === 'antagonist') assert.equal(m.intrinsic_activity, 0, `${key}: an antagonist has zero intrinsic activity`);
@@ -24,6 +27,19 @@ test('every moiety has a usable potency, mechanism and reference band', () => {
         assert.ok(isNum(m.mw_g_mol) && m.mw_g_mol > 100, `${key}: molecular weight`);
         assert.match(m.color, HEX, `${key}: color`);
     }
+});
+
+test('potency evidence grades are exactly A, B and C, each with a label and a written criterion', () => {
+    assert.deepEqual(Object.keys(library.potency_evidence_grades), ['A', 'B', 'C']);
+    for (const [grade, g] of Object.entries(library.potency_evidence_grades)) {
+        assert.ok(typeof g.label === 'string' && g.label.length > 5, `grade ${grade}: label`);
+        assert.ok(typeof g.criterion === 'string' && g.criterion.length > 20, `grade ${grade}: criterion`);
+    }
+});
+
+test('a potency value with no measurement of its own is never graded above C', () => {
+    // Droperidol has no occupancy study; its value is borrowed. If that changes, cite the study and regrade it.
+    assert.equal(library.moieties.droperidol.ec50_grade, 'C');
 });
 
 test('every formulation is complete for the model it declares', () => {

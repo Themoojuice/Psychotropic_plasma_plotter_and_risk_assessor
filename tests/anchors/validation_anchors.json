@@ -555,6 +555,70 @@
       "audit_ref": "M6"
     },
     {
+      "id": "quetiapine_cmax_300mg_daily",
+      "formulation": "quetiapine_ir",
+      "regimen": {
+        "dose_mg": 300,
+        "interval_days": 1
+      },
+      "metric": "cmax_ss",
+      "unit": "ng/mL",
+      "expected": {
+        "value": 709,
+        "tolerance_pct": 30
+      },
+      "claim": "Immediate-release quetiapine 300 mg once daily peaks at about 709 ng/mL (1850 nmol/L, SD 820) at steady state in healthy volunteers.",
+      "source": "Nord M, Nyberg S, Brogren J, Jucaite A, Halldin C, Farde L. Int J Neuropsychopharmacol 2011;14(10):1357-66. doi:10.1017/S1461145711000514 (PMC3198174)",
+      "origin": "added_2026-12-24",
+      "verification": "Full text retrieved from PubMed Central 2026-12-24; figure read in the Results text. Table 1 of the paper is an image and was not read.",
+      "note": "Tolerance is roughly the 95% confidence interval of the reported mean (SD 44% of the mean, about ten people). Healthy volunteers on the fourth day at this dose, not patients.",
+      "status": "known_discrepancy",
+      "audit_ref": "M10"
+    },
+    {
+      "id": "quetiapine_24h_level_300mg_daily",
+      "formulation": "quetiapine_ir",
+      "regimen": {
+        "dose_mg": 300,
+        "interval_days": 1
+      },
+      "metric": "conc_ss_at",
+      "at_hours": 24,
+      "unit": "ng/mL",
+      "expected": {
+        "value": 7.8,
+        "tolerance_pct": 30
+      },
+      "claim": "The same volunteers had about 7.8 ng/mL (20.3 nmol/L, SD 7.8) during the scan on the morning after the last 300 mg dose, roughly 24 hours later.",
+      "source": "Nord M, Nyberg S, Brogren J, Jucaite A, Halldin C, Farde L. Int J Neuropsychopharmacol 2011;14(10):1357-66. doi:10.1017/S1461145711000514 (PMC3198174)",
+      "origin": "added_2026-12-24",
+      "verification": "Full text retrieved from PubMed Central 2026-12-24; figure read in the Results text. The exact number of hours after the dose is not stated; blood was sampled at 24 and 25 hours.",
+      "note": "Tolerance is roughly the 95% confidence interval of the reported mean. On the occupancy scale the difference is small (about 1% against the model's 7%).",
+      "status": "known_discrepancy",
+      "audit_ref": "M10"
+    },
+    {
+      "id": "quetiapine_13h_level_twice_daily_patients",
+      "formulation": "quetiapine_ir",
+      "regimen": {
+        "dose_mg": 300,
+        "interval_days": 0.5
+      },
+      "metric": "conc_ss_at",
+      "at_hours": 13,
+      "unit": "ng/mL",
+      "expected": {
+        "value": 162,
+        "tolerance_pct": 40
+      },
+      "claim": "Twelve patients on twice-daily quetiapine (150 to 600 mg/day) had a plasma level 12-14 hours after a dose averaging 0.54 ng/mL per mg of that dose: about 162 ng/mL for 300 mg twice daily.",
+      "source": "Kapur S, Zipursky R, Jones C, Shammi CS, Remington G, Seeman P. Arch Gen Psychiatry 2000;57(6):553-9. doi:10.1001/archpsyc.57.6.553, Table 1",
+      "origin": "added_2026-12-24",
+      "verification": "Full text read on the publisher's site through a page-reading tool, twice, on 2026-12-24; both passes returned the same twelve plasma levels. Not yet checked by eye against the PDF. The 0.54 ng/mL per mg is computed here from those twelve levels (SD 0.34); it is not printed in the paper.",
+      "note": "Tolerance is the 95% confidence interval of that mean. Three patients per dose group. Measured in patients, which the two volunteer anchors above are not.",
+      "status": "expected_pass"
+    },
+    {
       "id": "quetiapine_d2_peak_427mg_daily",
       "formulation": "quetiapine_ir",
       "regimen": {
@@ -573,9 +637,9 @@
       "source": "Tauscher-Wisniewski S, Kapur S, et al. J Clin Psychiatry 2002;63(11):992-7. doi:10.4088/jcp.v63n1106",
       "origin": "added_2026-12-21",
       "verification": "Abstract retrieved from PubMed 2026-12-21 (PMID 12444812). Full text not opened; individual plasma levels not seen.",
-      "note": "Window is the reported mean plus or minus one standard deviation. A measured occupancy, unlike most anchors in this file.",
+      "note": "Window is the reported mean plus or minus one standard deviation. A measured occupancy, unlike most anchors in this file. Since the potency value was corrected (MC-0003) the model gives 51%, just under the window; what remains is the plasma curve peaking too low (M10), not the potency.",
       "status": "known_discrepancy",
-      "audit_ref": "M8"
+      "audit_ref": "M10"
     },
     {
       "id": "quetiapine_d2_trough_427mg_daily",
@@ -596,9 +660,8 @@
       "source": "Tauscher-Wisniewski S, Kapur S, et al. J Clin Psychiatry 2002;63(11):992-7. doi:10.4088/jcp.v63n1106",
       "origin": "added_2026-12-21",
       "verification": "Abstract retrieved from PubMed 2026-12-21 (PMID 12444812). Full text not opened; individual plasma levels not seen.",
-      "note": "Window is the reported mean plus or minus one standard deviation.",
-      "status": "known_discrepancy",
-      "audit_ref": "M8"
+      "note": "Window is the reported mean plus or minus one standard deviation. Met since the potency value was corrected (MC-0003).",
+      "status": "expected_pass"
     }
   ]
 }
