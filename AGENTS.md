@@ -67,3 +67,14 @@ Nothing the browser loads may reference `legacy/`, `tests/`, `tools/` or `docs/`
 5. **Leave the next agent able to continue:** update the roadmap status, the changelog if a number moved, and the audit if you closed or found a problem.
 6. **No patient information anywhere** — not in code, test data, screenshots, issues, commit messages or pull-request text.
 7. **Write for clinicians.** In documents and pull-request descriptions, spell acronyms out the first time unless they are everyday clinical ones, and say what a change means on screen, not only in code.
+
+## 9. Effect Domains (proposed 24 December 2026; binding once the project owner merges it)
+Applies to work packages WP-14 to WP-23. Reasons are in [`docs/EFFECTS_DESIGN.md`](docs/EFFECTS_DESIGN.md).
+1. **No simulated organs and no simulated mental state.** Kidney, liver and enzymes are sourced modifiers of clearance. A request to add a circulation, an organ model or a symptom trajectory is a design change for the project owner, not a work package.
+2. **A recalled figure never reaches the screen.** Every figure in a file the browser loads carries a source, how and when that source was read (`read_how`), and an evidence grade. Leads from memory go in `docs/MODEL_AUDIT.md` only.
+3. **Grade C is shown in words, never as a number.** An engagement or effect whose driving evidence is extrapolated returns a tier with a soft edge and no numeric value.
+4. **Two lines of evidence, never multiplied together.** Mechanism (receptor engagement) and measurement (trial results) are shown side by side. Do not combine them into a probability.
+5. **No number without a band; unknown widens.** Any patient-card item may be unknown, and setting one to unknown must never narrow a band.
+6. **Describe the regimen, not a person.** No thresholds that raise banners, no instructions, no clinical observations taken as inputs for a conclusion, no text meant for a clinical record. The wording test (design section 8) must pass.
+7. **Say what is not modelled**, on screen, in every domain.
+8. **The animated view is one-way and read-only.** The engine's output must be identical with the view on or off.

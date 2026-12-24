@@ -21,10 +21,30 @@ Findings referred to (M1, U1, …) are in [`MODEL_AUDIT.md`](MODEL_AUDIT.md).
 | 11 | Data model: molecule and formulation levels | Stops one molecule having several clearances, by construction | Medium | open | — |
 | 12 | Incident log and diagnostic reports | A problem on a ward computer currently leaves no trace; this is how the app tells you what went wrong | Small | **done 22 Dec 2026** | Claude |
 | 13 | Quetiapine two-phase plasma curve | Peak level about half the measured one, so peak occupancy is under-called by about ten points | Medium | open | — |
+| 14 | Uncertainty engine | Every later output needs a band and a "what would narrow this"; today only clearance varies | Medium | open | — |
+| 15 | Patient card, kidney function and enzymes | Unknown becomes a real value that widens bands; clearance modifiers get sources | Medium | open | — |
+| 16 | Engagement of other receptors | Sedation, anticholinergic and QT effects cannot be explained from D2 alone | Medium | open | — |
+| 17 | Effect-domain framework and anticholinergic burden | Proves the framework on the simplest domain | Medium | open | — |
+| 18 | QT lengthening | Best measurement data of any side effect | Medium | open | — |
+| 19 | Sedation | Follows the plasma curve through the day | Small once 16–17 exist | open | — |
+| 20 | Movement side effects | Parkinsonism, acute dystonia, akathisia; reuses D2 and the rate-of-change panel | Medium | open | — |
+| 21 | Seizure threshold, postural drop, prolactin, metabolic | Measurement-only or simple domains | Small each | open | — |
+| 22 | "Watch the working": framework and scenes 1–3 | The animated view, drawn from the engine's real working | Large | open | — |
+| 23 | "Watch the working": scenes 4–6 | Other receptors, effect domains, what is not known | Medium | open | — |
 
 Suggested order: 12 first (done — everything after it is easier to debug once the app reports its own
 failures), then 01 and 04 (small, and each removes a way the tool can actively mislead), then 08 in
 parallel (it constrains what 07 may restore), then 02 and 03 (they need the primary papers), then the rest.
+
+**Order for 14–23** (design in [`EFFECTS_DESIGN.md`](EFFECTS_DESIGN.md)): 11 first, because every new data
+file builds on the molecule / formulation split. Then 14, 15, 16, 17 in that order. 18 to 21 in any order
+after 17. 22 can start as soon as 14 is done and does not wait for the effect domains. 08 must be settled
+before any of 17 to 21 is shown to colleagues.
+
+**Which need the most careful hands.** Anything that puts a figure into a data file needs the source opened
+and read, by the strongest model available with the project owner checking: 02, 03, 13, 16, and the data
+half of 17 to 21. Refactors and interface work behind tests are safe for a faster model: 04, 06, 10, 11, 14,
+and the interface half of 15, 17 and 22.
 
 ---
 
@@ -150,3 +170,67 @@ a number would still render as a line.
 - `engine/chart_canvas.mjs` is not instrumented beyond the render guard in the plotter.
 - The reference and handover tabs have no reproduction state, so a report raised there carries the
   plotter's regimen or nothing.
+
+---
+
+# Effect domains and the animated view (WP-14 to WP-23)
+
+Design, reasons and evidence: [`EFFECTS_DESIGN.md`](EFFECTS_DESIGN.md). Read it before taking any of these.
+Each package ends with `node --test` green and, where a number on screen moves, a model changelog entry.
+
+## WP-14 Uncertainty engine
+
+**Do:** `engine/uncertainty.mjs`: a seeded random sampler; distribution specifications that a data file can
+carry (median with spread; low–likely–high; a list with weights); percentiles; and the "what would narrow
+this" calculation (re-run with one source of uncertainty held at its middle value, report the share of spread
+that disappears). Keep the three kinds of uncertainty separate (between-person, evidence, missing information).
+**Careful:** the existing 5th–95th percentile band must not move. Add the new machinery beside it first, prove
+they agree when only clearance varies, then switch over in a second pull request.
+**Done when:** same seed gives the same output; the clearance-only case reproduces today's band to within
+sampling error stated in the test; the regression lock is untouched in the first pull request.
+
+## WP-15 Patient card, kidney function and enzymes
+
+**Do:** `data/patient_card.json` and `engine/patient.mjs`. Every characteristic may be *unknown*, with a sourced
+population range to sample from. Kidney function by the three routes in the design (measured; computed from
+creatinine; unknown with an age-band range widened by flags). `data/metabolism.json` replacing the three ad hoc
+enzyme switches. Settle audit M7 (the reference patient) here.
+**Check at source before changing anything:** the kidney-impairment figures in the Australian product
+information for paliperidone, against the engine's formula (design section 4).
+**Done when:** setting any characteristic to unknown never narrows a band (tested); every multiplier has a
+source and a grade; the M7 characterisation test is replaced by one asserting the decision.
+
+## WP-16 Engagement of other receptors
+
+**Do:** `data/targets.json`; `engine/targets.mjs` generalising the competitive-binding equation;
+`d2_occupancy.mjs` becomes a caller of it with identical output (pure refactor first, lock untouched). Then
+source potencies for histamine H1, muscarinic M1, alpha-1, serotonin 5-HT2A and the hERG channel, each with an
+evidence grade.
+**Rule:** a grade C engagement is returned as one of four words and never as a number (design section 3).
+**Done when:** D2 output is identical before and after; every (molecule, target) pair has a source, a grade and
+`read_how`; a test fails if a grade C pair exposes a numeric value to the interface.
+
+## WP-17 Effect-domain framework and anticholinergic burden
+
+**Do:** `data/effect_domains.json`, `data/comedications.json`, `engine/effects/index.mjs`, `engine/explain.mjs`,
+the shared regimen store, the effects board, and the first domain. The generic property tests (design section
+7), the wording test and the recalled-figure test (sections 6 and 8) are written in this package and apply to
+every later domain.
+**Done when:** the seven properties pass for the registered domain; the board shows tier, spread, grade,
+drivers, evidence, what would narrow it, what is not modelled; no string on screen trips the wording test.
+
+## WP-18 to WP-21 Further domains
+
+One domain per pull request, each adding its data, its module, its anchors and its explanation templates, and
+nothing else. Per-domain evidence and outputs are in the table in design section 3. QT lengthening reports an
+estimated shift in milliseconds with a band and a count of context factors, and never a probability of
+arrhythmia.
+
+## WP-22 and WP-23 "Watch the working"
+
+**Do:** `engine/peeks.mjs` (read-only snapshots), a scene registry in which a scene is a pure function from
+(snapshots, time) to a list of shapes, a small renderer, and the six scenes in design section 9. Read
+`maths.js` in `Themoojuice/spood-stacker` first: its header comment is the specification of how this should
+behave (pacing, continuity, hold and swipe, reduce-motion, drawing only while something moves).
+**Done when:** the engine's output is identical with the view on or off (tested); `frame(t)` is repeatable;
+scene tests check shape lists; grade is visible as texture in scene 4 with no count shown for grade C.

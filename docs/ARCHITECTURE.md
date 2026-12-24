@@ -69,6 +69,8 @@ docs/
   LEGACY_MAP.md              First-generation features: kept, changed, dropped, undecided
   ANCHOR_REPORT.md           Generated: model versus every anchor
   INCIDENT_FEEDBACK_LOOP.md  How a problem on a ward computer becomes a fix
+  EFFECTS_DESIGN.md          Design for the next stage: side effects, patient card, uncertainty, animated view
+  HANDOVER.md                Where things stand and what to do next, for whoever picks the project up
 
 AGENTS.md                  Binding rules for every AI agent and human contributor
 GEMINI.md, CLAUDE.md       One-line pointers to AGENTS.md
