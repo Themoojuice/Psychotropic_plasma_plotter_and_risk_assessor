@@ -11,7 +11,7 @@ Findings referred to (M1, U1, …) are in [`MODEL_AUDIT.md`](MODEL_AUDIT.md).
 | 01 | Potency values and evidence grades | Quetiapine is about ten times too potent; grades overstate the evidence | Small | **mostly done 24 Dec 2026** (MC-0003); one decision left for the project owner | Claude |
 | 02 | Zuclopenthixol re-fit | Depot levels 1.6–3.5× too high; Acuphase accumulates too much | Large | open | — |
 | 03 | Paliperidone calibration and the reference patient | Monthly average +43%; untouched interface +11% | Medium | open | — |
-| 04 | Australian dose units | A charted paliperidone dose typed as labelled is under-modelled by 36% | Small | open | — |
+| 04 | Australian dose units | A charted paliperidone dose typed as labelled is under-modelled by 36% | Small | **done 26 Dec 2026** | Claude |
 | 05 | Reference ranges and citations | Ranges labelled 2026 look like 2017; two author lists wrong | Small | open | — |
 | 06 | One test suite | The Python script copies the engine instead of running it | Small | open | — |
 | 07 | Bedside usability | Start at steady state, "now" marker, time window, restore chosen legacy features | Medium | **partly done** via v1.1a (PR #1) and v1.1b (PR #5) | — |
@@ -89,6 +89,18 @@ and the interface half of 15, 17 and 22.
 **Do:** enter paliperidone palmitate in Australian labelled milligrams (25–150, 175–525, 700–1000) by default; show the palmitate equivalent as a hint; make the presets read in the same units; add a test that 150 mg labelled equals 234 mg palmitate in the engine.
 **Note:** the salt factor stays in the data file; only what the person types changes. No model number moves, so no changelog entry — but say so in the pull request.
 **Done when:** a person can type the dose exactly as it appears on a Queensland medication chart.
+
+**Done, 26 December 2026.** The three paliperidone palmitate products now declare `dose_entry: "base"`,
+their Australian strengths and the names of both units; every other formulation is untouched and is still
+entered as the model wants it. `engine/dose_units.mjs` converts at the edge of the interface, so the engine,
+every constant and the regression lock are unchanged. The dose field is labelled "Dose (mg paliperidone)",
+offers the real strengths as suggestions, and prints the palmitate equivalent under the box; if a figure above
+the highest Australian strength is typed, it says so and asks which unit was meant. The dose ledger shows both.
+Presets now read in Australian milligrams (the doses they give are unchanged; a test ties the two together).
+`tests/dose_units.test.mjs` holds sixteen tests, including the one this work package asked for.
+
+**Not covered.** Zuclopenthixol decanoate's salt factor is still 1.0 where the New Zealand data sheet implies
+about 1.385 (finding M1); that is a model number and belongs to WP-02, not here.
 
 ## WP-05 Reference ranges and citations
 
