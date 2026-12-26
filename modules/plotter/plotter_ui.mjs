@@ -6,6 +6,10 @@ import { computeAdjustedKe, trailingCumulativeDose } from '../../engine/pk_solve
 import { TimeSeriesCanvas } from '../../engine/chart_canvas.mjs';
 import { getOralFormulations, buildHyperbolicTaper } from '../../engine/taper_builder.mjs';
 import { recordIncident, SEVERITY, CODE } from '../../engine/incident_log.mjs';
+import {
+    doseEntryMode, esterFactor, toEngineMg, toEnteredMg,
+    entryUnitName, labelledStrengthsMg, highestLabelledStrengthMg
+} from '../../engine/dose_units.mjs';
 
 export function mountPlotter(container, library) {
     const state = {
@@ -102,11 +106,11 @@ export function mountPlotter(container, library) {
                 <h2 class="sec-hdr">Illustrative Clinical Scenarios</h2>
                 <div class="preset-stack">
                     <button class="btn-preset" id="pre-zuclo-bridge">Zuclo Acuphase 100 mg → Decanoate 200 mg Q2W</button>
-                    <button class="btn-preset" id="pre-pp1m-switch">PP1M Sustenna Loading (234/156/117) → PP3M Trinza</button>
-                    <button class="btn-preset" id="pre-late-depot">Late Depot: PP1M 156 mg Q28D (last dose 42d ago)</button>
+                    <button class="btn-preset" id="pre-pp1m-switch">Paliperidone 1-monthly loading 150 / 100 / 75 mg → 3-monthly 263 mg</button>
+                    <button class="btn-preset" id="pre-late-depot">Late depot: paliperidone 1-monthly 100 mg every 28 days (last dose 42 days ago)</button>
                     <button class="btn-preset" id="pre-arip-cross">Cross-Switch: Olanzapine 15 mg → Aripiprazole 15 mg</button>
                     <button class="btn-preset" id="pre-hyperbolic">Hyperbolic Taper: Haloperidol 4 → 2 → 1 → 0.5 mg</button>
-                    <button class="btn-preset" id="pre-acute-poly">Polypharmacy PK View: PP1M + IM Droperidol + IR Quetiapine</button>
+                    <button class="btn-preset" id="pre-acute-poly">Several agents at once: paliperidone 1-monthly 100 mg + intramuscular droperidol + immediate-release quetiapine</button>
                 </div>
             </div>
 
@@ -185,8 +189,10 @@ export function mountPlotter(container, library) {
                     </div>
                     <div class="row-2">
                         <div>
-                            <label class="field-lbl" for="inp-dose">Dose (mg)</label>
-                            <input type="number" id="inp-dose" class="input" value="100" step="any" min="0.1">
+                            <label class="field-lbl" for="inp-dose"><span id="dose-lbl">Dose (mg)</span></label>
+                            <input type="number" id="inp-dose" class="input" value="100" step="any" min="0.1" list="dose-strengths">
+                            <datalist id="dose-strengths"></datalist>
+                            <div id="dose-conv" class="hint"></div>
                         </div>
                         <div>
                             <label class="field-lbl" for="inp-date">Start Date</label>
@@ -313,13 +319,55 @@ export function mountPlotter(container, library) {
     q('#inp-date').value = dateForOffset(0);
     syncDateChips();
 
+    // Dose entry units (WP-04). The field asks for the dose as the chart writes it; the engine is
+    // always given its own units. engine/dose_units.mjs does the conversion, the library holds the
+    // factor, and nothing here knows the name of any drug.
+
+    /** One number for a person to read: at most one decimal, no trailing zero. */
+    const fmtMg = mg => {
+        if (!Number.isFinite(mg)) return '\u2014';
+        const r = Math.round(mg * 10) / 10;
+        return Number.isInteger(r) ? String(r) : r.toFixed(1);
+    };
+
+    /** A prefilled default should be a strength that can actually be ordered. */
+    const roundForEntry = (form, mg) => {
+        if (!Number.isFinite(mg)) return mg;
+        const near = labelledStrengthsMg(form).find(s => Math.abs(s - mg) <= 1);
+        return near !== undefined ? near : Math.round(mg * 10) / 10;
+    };
+
+    const syncDoseUnits = () => {
+        const f = library.formulations[selForm.value];
+        const asBase = doseEntryMode(f) === 'base';
+        const unit = entryUnitName(f);
+        // "paliperidone" + "palmitate" reads as the full ester name where there is room for it.
+        const esterShort = f.ester_unit_name || 'ester';
+        const esterName = asBase ? `${unit} ${esterShort}` : esterShort;
+        q('#dose-lbl').textContent = asBase ? `Dose (mg ${unit})` : 'Dose (mg)';
+        // labelledStrengthsMg returns finite numbers only, so these cannot carry markup.
+        q('#dose-strengths').innerHTML = labelledStrengthsMg(f)
+            .map(s => `<option value="${s}"></option>`).join('');
+
+        const conv = q('#dose-conv');
+        const typed = parseFloat(q('#inp-dose').value);
+        if (!asBase || !Number.isFinite(typed) || typed <= 0) { conv.textContent = ''; return; }
+        const top = highestLabelledStrengthMg(f);
+        const engineMg = fmtMg(toEngineMg(f, typed));
+        conv.textContent = (top !== null && typed > top)
+            ? `= ${engineMg} mg ${esterName}. Above the highest Australian strength (${fmtMg(top)} mg) \u2014 this field asks for mg ${unit}, not ${esterShort}.`
+            : `= ${engineMg} mg ${esterName} (\u00d7 ${esterFactor(f)}), the figure the model is given.`;
+    };
+
     const syncFormDefaults = () => {
         const f = library.formulations[selForm.value];
-        q('#inp-dose').value = f.default_dose_mg;
+        q('#inp-dose').value = roundForEntry(f, toEnteredMg(f, f.default_dose_mg));
         q('#inp-int').value = f.default_interval_days;
         q('#form-note').textContent = f.dose_note || '';
+        syncDoseUnits();
     };
     selForm.addEventListener('change', syncFormDefaults);
+    q('#inp-dose').addEventListener('input', syncDoseUnits);
     syncFormDefaults();
 
     // Chart instances with synchronized hover
@@ -378,9 +426,23 @@ export function mountPlotter(container, library) {
         box.innerHTML = state.doses.map((d, i) => {
             const f = library.formulations[d.formulationKey];
             const dt = new Date(d.timestampMs).toLocaleString('en-AU', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+            // Shown as it was charted, with the engine's own units after it, so neither is hidden. (WP-04)
+            const asBase = doseEntryMode(f) === 'base';
+            const shownMg = fmtMg(toEnteredMg(f, d.doseMg));
+            const doseTxt = asBase ? `${shownMg} mg ${entryUnitName(f)}` : `${shownMg} mg`;
+            const asEster = asBase
+                ? ` <span class="hint">= ${fmtMg(d.doseMg)} mg ${f.ester_unit_name || 'ester'}</span>`
+                : '';
+            // The dose already names the moiety, so drop that much from the front of the product name:
+            // "150 mg paliperidone  Paliperidone Palmitate 1-Month" becomes "150 mg paliperidone  1-Month".
+            let shownName = f.name.split('(')[0].trim();
+            if (asBase) {
+                const prefix = new RegExp(`^${entryUnitName(f)}\\s+${f.ester_unit_name || ''}\\s*`, 'i');
+                shownName = shownName.replace(prefix, '').trim() || shownName;
+            }
             return `<div class="ledger-item">
                 <span class="dot" style="background:${f.color}"></span>
-                <div class="ledger-txt"><strong>${d.doseMg} mg</strong> ${f.name.split('(')[0].trim()} <span class="hint">(${dt})</span></div>
+                <div class="ledger-txt"><strong>${doseTxt}</strong> ${shownName}${asEster} <span class="hint">(${dt})</span></div>
                 <button class="rm-btn" data-i="${i}" aria-label="Remove dose">&times;</button>
             </div>`;
         }).join('');
@@ -575,7 +637,8 @@ export function mountPlotter(container, library) {
 
     q('#btn-add').addEventListener('click', () => {
         const key = selForm.value;
-        const dose = parseFloat(q('#inp-dose').value);
+        // What was typed is in the chart's units; the regimen is kept in the engine's. (WP-04)
+        const dose = toEngineMg(library.formulations[key], parseFloat(q('#inp-dose').value));
         const dateStr = q('#inp-date').value;
         const timeStr = q('#inp-time').value || '08:00';
         const count = Math.max(1, Math.min(90, parseInt(q('#inp-count').value, 10) || 1));
@@ -591,7 +654,7 @@ export function mountPlotter(container, library) {
 
     q('#btn-preload-ss').addEventListener('click', () => {
         const key = selForm.value;
-        const dose = parseFloat(q('#inp-dose').value);
+        const dose = toEngineMg(library.formulations[key], parseFloat(q('#inp-dose').value));
         const dateStr = q('#inp-date').value;
         const timeStr = q('#inp-time').value || '08:00';
         const intDays = Math.max(0.25, parseFloat(q('#inp-int').value) || 1);

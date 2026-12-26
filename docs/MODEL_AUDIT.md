@@ -15,6 +15,7 @@ The audit below is kept as written on 21 December 2026. Later changes are marked
 | 24 December 2026 | **M10 opened.** With the potency fixed, what is left is the quetiapine plasma curve: right at 12–14 hours, about half the measured peak, about five times the measured 24-hour level. | M10 |
 | 24 December 2026 | **M9 updated.** Three defined evidence grades replace the free-text labels. Remington 2006 checked at source. The risperidone / paliperidone basis is set out for the project owner to decide. | M9 |
 | 24 December 2026 | **C6 partly checked.** Remington 2006, Uchida 2011, Samtani 2009 and Magnusson 2017 read as abstracts. The 1-monthly paliperidone row is using the 3-monthly model's volume of distribution. | C6, M4 |
+| 26 December 2026 | **U1 closed.** Paliperidone doses are typed in Australian labelled milligrams and converted before the engine. Interface only: no constant moved, no changelog entry. Work package WP-04. | U1 |
 
 ## How to read the evidence tags
 
@@ -213,7 +214,11 @@ Olanzapine oral, droperidol, aripiprazole oral and aripiprazole long-acting inje
 
 ## Clinical-usefulness findings
 
-### U1 Paliperidone doses are entered in United States units
+### U1 Paliperidone doses are entered in United States units — **closed 26 December 2026 (WP-04)**
+
+> **Closed.** The dose field now asks for Australian labelled milligrams of paliperidone and converts to
+> palmitate before the engine sees it (`engine/dose_units.mjs`, `tests/dose_units.test.mjs`). No model
+> constant changed. What follows is the finding as first written.
 
 - **retrieved** In Australia the strengths are labelled as paliperidone: 25, 50, 75, 100, 150 mg monthly; 175, 263, 350, 525 mg three-monthly; 700, 1000 mg six-monthly (TGA public assessment report; Royal Children's Hospital injectable guideline: "expressed as paliperidone base", 1 mg base = 1.56 mg palmitate).
 - The interface asks for palmitate milligrams (39 to 234 and so on), which is United States labelling. The hint text says so, but the repository's stated jurisdiction is Australia.

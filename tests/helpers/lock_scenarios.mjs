@@ -79,7 +79,11 @@ export function fingerprint(library, scenario) {
     };
 }
 
-const NOT_A_MODEL_CONSTANT = new Set(['name', 'label', 'color', 'dose_note', 'tdm_note', 'ec50_source', 'ec50_alt_note', 'ec50_grade', 'ec50_grade_basis']);
+// Dose-entry fields (WP-04) describe how a person is asked for a dose, not what the model does with
+// it: the interface converts to the engine's units before the engine sees anything, so none of these
+// can move an output. The conversion itself is pinned by tests/dose_units.test.mjs.
+const NOT_A_MODEL_CONSTANT = new Set(['name', 'label', 'color', 'dose_note', 'tdm_note', 'ec50_source', 'ec50_alt_note', 'ec50_grade', 'ec50_grade_basis',
+    'dose_entry', 'entry_unit_name', 'ester_unit_name', 'labelled_strengths_mg', 'labelled_strengths_source']);
 const strip = obj => Object.fromEntries(Object.entries(obj).filter(([k]) => !NOT_A_MODEL_CONSTANT.has(k)).sort(([a], [b]) => a.localeCompare(b)));
 
 /** Every number in the library that changes what the model outputs (labels, colours and notes removed). */

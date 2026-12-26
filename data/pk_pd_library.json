@@ -6,6 +6,7 @@
     "agnp_2026": "Hart XM, Hiemke C, et al. Consensus Guidelines for Therapeutic Drug Monitoring in Neuropsychopharmacology: Update 2026. Pharmacopsychiatry 2026; 59(4):166-295. DOI: 10.1055/a-2860-7861",
     "zuclo_pet_2024": "Horowitz MA, Jauhar S, Natesan S, Murray RM, Taylor D. Using in silico methods to determine optimal tapering regimens for antipsychotics. PMC11401015 (2024) \u2014 Zuclopenthixol EC50 = 2.887 nmol/L (1.158 ng/mL, MW 400.965 g/mol) from Nyberg et al. 1995 [11C]-raclopride PET.",
     "rodoc_2025": "Correlations between receptor occupancy change (RODOC) and mental state during antipsychotic reduction. PMC12451532 (2025) \u2014 Defines RODOC rate categories (>10 pp/mo fast, 5-10 pp/mo moderate, <=5 pp/mo gradual; hyperbolic rails 2.5 / 5 / 10 pp/mo).",
+    "au_pp_labelling": "Paliperidone palmitate is labelled as paliperidone base in Australia: 25, 50, 75, 100, 150 mg monthly; 175, 263, 350, 525 mg three-monthly; 700, 1000 mg six-monthly. 1 mg paliperidone = 1.56 mg paliperidone palmitate. Sources: TGA public assessment report; Royal Children\u0027s Hospital injectable guideline (\u0022expressed as paliperidone base\u0022). Retrieved 24 December 2026 and recorded as finding U1 in docs/MODEL_AUDIT.md.",
     "samtani_2009": "Samtani MN, Vermeulen A, Stuyckens K. Population pharmacokinetics of intramuscular paliperidone palmitate (PP1M). Clin Pharmacokinet 2009; 48(9):585-600.",
     "magnusson_2017": "Magnusson MO, et al. Population pharmacokinetics of 3-monthly paliperidone palmitate (PP3M). Clin Pharmacokinet 2017; 56(4):421-433.",
     "tjollyn_2024": "T'jollyn H, et al. Population pharmacokinetics of 6-monthly paliperidone palmitate (PP6M). Clin Pharmacokinet 2024.",
@@ -215,6 +216,8 @@
       "iiv_cv_cl": 0.38,
       "default_dose_mg": 100,
       "default_interval_days": 2,
+      "dose_entry": "ester",
+      "entry_unit_name": "zuclopenthixol acetate",
       "max_14d_licensed_mg": 400,
       "color": "#f97316"
     },
@@ -265,7 +268,7 @@
       "color": "#38bdf8"
     },
     "pp1m": {
-      "name": "Paliperidone Palmitate 1-Month (Invega Sustenna \u2014 palmitate mg)",
+      "name": "Paliperidone Palmitate 1-Month (Invega Sustenna \u2014 mg paliperidone, Australian labelling)",
       "moiety": "paliperidone_moiety",
       "route": "IM_LAI",
       "model_type": "dual_phase_flip_flop",
@@ -287,11 +290,22 @@
       "iiv_cv_cl": 0.35,
       "default_dose_mg": 117,
       "default_interval_days": 28,
-      "dose_note": "Enter palmitate vial mg (e.g. 234, 156, 117, 78 mg = 150, 100, 75, 50 mg eq.)",
+      "dose_entry": "base",
+      "entry_unit_name": "paliperidone",
+      "ester_unit_name": "palmitate",
+      "labelled_strengths_mg": [
+        25,
+        50,
+        75,
+        100,
+        150
+      ],
+      "labelled_strengths_source": "au_pp_labelling",
+      "dose_note": "Enter the dose as charted in Australia, in mg paliperidone (25, 50, 75, 100, 150). The palmitate equivalent is worked out for you.",
       "color": "#0284c7"
     },
     "pp3m": {
-      "name": "Paliperidone Palmitate 3-Month (Invega Trinza \u2014 palmitate mg)",
+      "name": "Paliperidone Palmitate 3-Month (Invega Trinza \u2014 mg paliperidone, Australian labelling)",
       "moiety": "paliperidone_moiety",
       "route": "IM_LAI",
       "model_type": "dual_phase_flip_flop",
@@ -313,11 +327,21 @@
       "iiv_cv_cl": 0.38,
       "default_dose_mg": 410,
       "default_interval_days": 91,
-      "dose_note": "Enter palmitate vial mg (e.g. 273, 410, 546, 819 mg = 175, 263, 350, 525 mg eq.)",
+      "dose_entry": "base",
+      "entry_unit_name": "paliperidone",
+      "ester_unit_name": "palmitate",
+      "labelled_strengths_mg": [
+        175,
+        263,
+        350,
+        525
+      ],
+      "labelled_strengths_source": "au_pp_labelling",
+      "dose_note": "Enter the dose as charted in Australia, in mg paliperidone (175, 263, 350, 525). The palmitate equivalent is worked out for you.",
       "color": "#0369a1"
     },
     "pp6m": {
-      "name": "Paliperidone Palmitate 6-Month (Invega Hafyera \u2014 palmitate mg)",
+      "name": "Paliperidone Palmitate 6-Month (Invega Hafyera \u2014 mg paliperidone, Australian labelling)",
       "moiety": "paliperidone_moiety",
       "route": "IM_LAI",
       "model_type": "dual_phase_flip_flop",
@@ -339,7 +363,15 @@
       "iiv_cv_cl": 0.4,
       "default_dose_mg": 1092,
       "default_interval_days": 182,
-      "dose_note": "Enter palmitate vial mg (e.g. 1092 or 1560 mg = 700 or 1000 mg eq.)",
+      "dose_entry": "base",
+      "entry_unit_name": "paliperidone",
+      "ester_unit_name": "palmitate",
+      "labelled_strengths_mg": [
+        700,
+        1000
+      ],
+      "labelled_strengths_source": "au_pp_labelling",
+      "dose_note": "Enter the dose as charted in Australia, in mg paliperidone (700, 1000). The palmitate equivalent is worked out for you.",
       "color": "#6366f1"
     },
     "olanzapine_oral": {

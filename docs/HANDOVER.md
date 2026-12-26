@@ -1,5 +1,11 @@
 # Handover — 24 December 2026
 
+> **Since this was written.** Pull requests #7 and #8 were merged on 24 December, so section 3 below is
+> out of date and `AGENTS.md` section 9 is now binding. Work package WP-04 (Australian dose units) was
+> done on 26 December — see `docs/ROADMAP.md`, which is the file to trust for what is left. Everything
+> else here still holds. The next thing in the list is WP-11.
+
+
 For whoever picks this project up next, person or model. Read this, then the five files in section 2, before
 touching anything. It is written to stand alone when pasted into a fresh conversation.
 
